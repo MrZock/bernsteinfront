@@ -1,7 +1,7 @@
 'use strict';
 /* Bernsteinfront – Spiellogik. Kennt weder Grafik noch Oberfläche und läuft deshalb auch ohne Browser.
    Maßeinheit: 1 = eine Kachel. S ist der gesamte Spielzustand. */
-let N = 96, STARTS = []; const TPS = 20, DT = 1 / TPS, BIG = 1e9;
+let N = 96, STARTS = []; const TPS = 20, DT = 1 / TPS, BIG = 1e9; let AI2 = true; /* false: KI ohne Stufen, neue Gebäude und neue Forschung (Vergleichstests) */
 
 /* ---------- Einheiten und Gebäude ----------
    c Kosten, t Bauzeit (s), hp, ar Panzerung, need Voraussetzungen, tab Reiter
@@ -21,6 +21,9 @@ const DEF = {
           w:{r:6.5,d:9,cd:.22,cls:'mg',pr:'mg'}},
   spear: {b:1,n:'Harpunenturm',w_:1,h_:1,hp:560,c:750,t:14,pow:-20,sight:8,tab:'wehr',need:['hq','yard'],tur:1,d:'Gegen Panzerung und Fluggeräte.',
           w:{r:7.5,d:62,cd:1.9,cls:'ap',pr:'harp',aa:1}},
+  kraft: {b:1,n:'Salzkessel',w_:2,h_:2,hp:700,c:900,t:18,pow:220,sight:5,tab:'bau',need:['hq','smelt'],d:'Liefert 220 Strom. Verbrennt Salz, Kommentare und gelegentlich Geduld.'},
+  repar: {b:1,n:'Reparaturturm',w_:1,h_:1,hp:400,c:450,t:10,pow:-10,sight:5,tab:'wehr',need:['hq','bar'],max:4,d:'Heilt eigene Fußtruppen (4 %/s) und Fahrzeuge (2,5 %/s) im Umkreis von 4 Kacheln, kostenlos. Höchstens vier. Fluggeräte bleiben außen vor.'},
+  forsch:{b:1,n:'Forschungsanlage',w_:3,h_:2,hp:800,c:1800,t:28,pow:-50,sight:6,tab:'bau',need:['hq','lab'],one:1,d:'Senkt Forschungskosten um 20 % und ist für Forschungsstufe 3 Pflicht. Nur eine je Spieler.'},
   sun:   {b:1,n:'Sonnenspiegel',w_:2,h_:2,hp:900,c:2800,t:45,pow:-100,sight:6,tab:'wehr',need:['hq','lab'],one:1,d:'Bündelt alle fünf Minuten Sonnenlicht auf ein Ziel Ihrer Wahl. Sonnencreme hilft nicht.'},
 
   guard: {n:'Wächter',hp:70,c:100,t:4,ar:'inf',sp:1.55,r:.2,sight:6,tab:'inf',at:'bar',need:['bar'],d:'Günstig, tapfer, zahlreich.',
@@ -48,6 +51,10 @@ const DEF = {
           w:{r:4.4,d:44,cd:1.6,cls:'he',pr:'rocket',spl:.7}},
 };
 for (const k in DEF) { DEF[k].k = k; if (DEF[k].b) DEF[k].ar = 'bld'; }
+/* Ausbaustufen: Kosten c[Zielstufe-1], Zeit t[Zielstufe-1] (s). Fehlendes b.lv = Stufe 1. */
+const UPB = {gun: {c: [0, 300, 450], t: [0, 6, 6]}, spear: {c: [0, 500, 750], t: [0, 6, 6]}};
+for (const k of ['smelt', 'bar', 'yard']) UPB[k] = {c: [0, Math.round(DEF[k].c * .6), DEF[k].c], t: [0, 15, 25]};
+const lvl = b => b.lv || 1;
 const MULT = {
   mg:  {inf:1,  light:.6, heavy:.22, bld:.2,  air:.5},
   ap:  {inf:.35,light:1,  heavy:1,   bld:.75, air:.9},
@@ -66,9 +73,20 @@ const FAC = [
   {n:'Rostgilde', d:'Fahrzeuge halten 12 % mehr aus. Eigene Einheit: Kugelfisch.'},
 ];
 
-const UPG = {dmg: {n: 'Härtere Munition', d: '+10 % Schaden je Stufe'}, arm: {n: 'Verstärkte Panzerung', d: '-8 % erlittener Schaden je Stufe'}, spd: {n: 'Leichtlauf-Antrieb', d: '+6 % Tempo je Stufe'}};
-const upl = (o, k) => (S.P[o] && S.P[o].up ? S.P[o].up[k] : 0) || 0, upCost = (p, k) => 1200 + 1100 * ((p.up && p.up[k]) || 0);
-function research(p, k) { if (!UPG[k] || !S.blds.some(b => b.o === p.i && b.k === 'lab')) return false; p.up = p.up || {arm: 0, dmg: 0, spd: 0}; const lv = p.up[k] || 0, c = upCost(p, k); if (lv >= 3 || p.money < c) return false; p.money -= c; p.up[k] = lv + 1; ev({t: 'rank', x: S.blds.find(b => b.o === p.i && b.k === 'lab').x, y: S.blds.find(b => b.o === p.i && b.k === 'lab').y, o: p.i}); return true; }
+const UPG = {dmg: {sn: 'Munition', n: 'Härtere Munition', d: '+10 % Schaden je Stufe', b: 1200, s: 1100}, arm: {sn: 'Panzerung', n: 'Verstärkte Panzerung', d: '-8 % erlittener Schaden je Stufe', b: 1200, s: 1100}, spd: {sn: 'Antrieb', n: 'Leichtlauf-Antrieb', d: '+6 % Tempo je Stufe', b: 1200, s: 1100},
+  sch: {sn: 'Schule', n: 'Schule', d: 'Neue Einheiten starten als Veteran: Stufe 1 Fußtruppen, Stufe 2 auch Fahrzeuge, Stufe 3 Fußtruppen als Elite.', b: 1500, s: 1000},
+  cap: {sn: 'Ladewanne', n: 'Größere Ladewanne', d: 'Sammler fassen +20 % je Stufe.', b: 1000, s: 800}, unl: {sn: 'Entladung', n: 'Schnellentladung', d: 'Sammler laden +25 % schneller ab, je Stufe.', b: 1000, s: 800},
+  bt: {sn: 'Baukran', n: 'Baukran', d: 'Bauzeit Gebäude -10/-20/-30 %, Einheiten -7/-13/-20 %.', b: 1500, s: 1100}, vis: {sn: 'Lotsenblick', n: 'Lotsenblick', d: 'Sichtweite +1 Kachel je Stufe.', b: 800, s: 700},
+  wal: {sn: 'Hartsalz', n: 'Hartsalz-Mauern', d: 'Mauern und Türme halten +15 % mehr aus, je Stufe.', b: 1000, s: 900}, rng: {sn: 'Optik', n: 'Reichweitenoptik', d: 'Waffenreichweite +4 % je Stufe.', b: 1200, s: 1100}};
+const BTB = [0, .1, .2, .3], BTU = [0, .07, .13, .2];
+const upl = (o, k) => (S.P[o] && S.P[o].up ? S.P[o].up[k] : 0) || 0, upCost = (p, k) => { const c = UPG[k].b + UPG[k].s * ((p.up && p.up[k]) || 0); return count(p, 'forsch') ? Math.round(c * .8) : c; };
+/* '' = Forschung möglich, sonst der Grund */
+function resWhy(p, k) { if (!UPG[k]) return 'Unbekannt.'; if (!S.blds.some(b => b.o === p.i && (b.k === 'lab' || b.k === 'forsch'))) return 'Benötigt ein Bernsteinlabor.'; const lv = (p.up && p.up[k]) || 0; if (lv >= 3) return 'Höchststufe erreicht.'; if (lv >= 2 && !count(p, 'forsch')) return 'Stufe 3 benötigt eine Forschungsanlage.'; if (p.money < upCost(p, k)) return 'Nicht genug Geld.'; return ''; }
+function research(p, k) { if (resWhy(p, k)) return false; p.up = Object.assign({arm: 0, dmg: 0, spd: 0, sch: 0, cap: 0, unl: 0, bt: 0, vis: 0, wal: 0, rng: 0}, p.up); const lv = p.up[k] || 0, c = upCost(p, k); p.money -= c; p.up[k] = lv + 1; const l = S.blds.find(b => b.o === p.i && (b.k === 'lab' || b.k === 'forsch')); ev({t: 'rank', x: l.x, y: l.y, o: p.i}); return true; }
+/* Gewehr- und Turmwerte: Stufe/Reichweitenoptik skalieren die Waffe (ohne beides: das Original) */
+const WC = {};
+function wOf(u) { const W = DEF[u.k].w; if (!W) return W; const lv = u.b ? lvl(u) : 1, rg = u.o !== undefined ? upl(u.o, 'rng') : 0; if (lv === 1 && !rg) return W; const key = u.k + lv + '_' + rg;
+  return WC[key] || (WC[key] = {...W, r: W.r * (1 + .04 * rg) * (lv > 1 ? 1.15 : 1), d: W.d * (lv > 1 ? 1.4 : 1), cd: W.cd * (lv > 2 ? .75 : 1)}); }
 /* ---------- Hilfen ---------- */
 let S = null;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -162,7 +180,7 @@ function snap(x, y) { const cx = clamp(x | 0, 1, N - 2), cy = clamp(y | 0, 1, N 
 
 /* ---------- Partie anlegen ---------- */
 function newGame(cfg) {
-  setSize(cfg.size || 96); const m = genMap(cfg.map, cfg.seed);
+  setSize(cfg.size || 96); const m = (cfg.mapv >= 2 || (typeof MAPDEFS !== 'undefined' && MAPDEFS[cfg.map] && !MAPDEFS[cfg.map].legacy)) ? genMapNew(cfg.map, cfg.seed) : genMap(cfg.map, cfg.seed);
   S = {cfg, t: 0, tick: 0, id: 1, rs: (cfg.seed * 7919 + 13) >>> 0, E: new Map(), units: [], blds: [], shots: [], strikes: [], crates: [], ev: [], over: 0,
     T: m.T, amb: m.amb, amax: m.amb.slice(), props: m.props, reg: m.reg, keep: m.keep, blk: new Uint8Array(N * N), pen: new Uint8Array(N * N), occ: new Int32Array(N * N),
     vis: new Uint8Array(N * N), exp: new Uint8Array(N * N), human: cfg.human ?? 0, ambDirty: true};
@@ -181,6 +199,7 @@ function newGame(cfg) {
 function addU(k, o, x, y, a) { const D = DEF[k], P = S.P[o], hp = D.hp * (P.fac === 1 && !D.air && D.ar !== 'inf' ? 1.12 : 1);
   const u = {id: S.id++, k, o, x, y, px: x, py: y, a: a || 0, pa: a || 0, ta: a || 0, pta: a || 0, hp, mx: hp, cd: 0, od: {t: 'idle'}, tgt: 0, ax: x, ay: y, xp: 0, rk: 0, load: 0, st: 0, mv: 0, wt: 0, hit: -99};
   if (D.harv) u.od = {t: 'harv'};
+  const sc = upl(o, 'sch'); if (sc && D.w && !D.air) { const rk = D.ar === 'inf' ? (sc >= 3 ? 2 : 1) : sc >= 2 ? 1 : 0; if (rk) { u.rk = rk; u.xp = Math.round((D.c || 500) * (rk > 1 ? 5.1 : 1.85)); } }
   S.E.set(u.id, u); S.units.push(u); return u; }
 function addB(k, o, cx, cy) { const D = DEF[k], w = D.w_, h = D.h_;
   const b = {id: S.id++, k, o, b: 1, cx, cy, w, h, x: cx + w / 2, y: cy + h / 2, a: 0, ta: 1, pta: 1, hp: D.hp, mx: D.hp, cd: 0, tgt: 0, born: S.t, ch: 0, rep: false, rx: 0, ry: 0, seen: false, hit: -99, xp: 0, rk: 0};
@@ -222,7 +241,7 @@ function order(us, o, quiet) {
     u.st = 0; u.wt = 0; }
 }
 const count = (p, k) => p.has[k] || 0;
-function avail(p, k) { const D = DEF[k]; return D.tab && (D.fac === undefined || D.fac === p.fac) && D.need.every(n => count(p, n)) && !(D.one && count(p, k)); }
+function avail(p, k) { const D = DEF[k]; return D.tab && (D.fac === undefined || D.fac === p.fac) && D.need.every(n => count(p, n)) && !(D.one && count(p, k)) && !(D.max && count(p, k) >= D.max); }
 function deploy(u) { const D = DEF.hq; if (!S.E.has(u.id)) return false;
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const cx = Math.round(u.x - D.w_ / 2) + dx, cy = Math.round(u.y - D.h_ / 2) + dy; let ok = true;
     for (let y = 0; y < D.h_ && ok; y++) for (let x = 0; x < D.w_; x++) { const a = cx + x, b = cy + y; if (!inMap(a, b) || S.blk[b * N + a] || S.amb[b * N + a] > 0) { ok = false; break; } }
@@ -239,18 +258,26 @@ function canPlace(p, k, cx, cy) { const D = DEF[k]; let near = false;
   return true; }
 function place(p, k, cx, cy) { const q = p.q[DEF[k].tab]; if (!q[0] || q[0].k !== k || !q[0].ok || !canPlace(p, k, cx, cy)) return null; q.shift();
   const b = addB(k, p.i, cx, cy); p.built++; tally(); ev({t: 'place', x: b.x, y: b.y, o: p.i, k}); if (k === 'smelt') spawn('samm', p.i, b); return b; }
-function sell(b) { S.P[b.o].money += Math.round(DEF[b.k].c * .5 * b.hp / b.mx); b.gone = true; ev({t: 'sell', x: b.x, y: b.y, o: b.o}); killE(b); }
+function sell(b) { S.P[b.o].money += Math.round((DEF[b.k].c + (b.inv || 0)) * .5 * b.hp / b.mx); b.gone = true; ev({t: 'sell', x: b.x, y: b.y, o: b.o}); killE(b); }
 function fireSun(b, x, y) { if (b.k !== 'sun' || b.ch < 300 || S.P[b.o].pf < 1) return false; b.ch = 0; S.strikes.push({x, y, t: 0, o: b.o, src: b.id}); ev({t: 'sun', x, y, o: b.o}); return true; }
-function tally() { for (const p of S.P) { p.has = {}; p.pp = 0; p.pu = 0; }
-  for (const b of S.blds) { const p = S.P[b.o], D = DEF[b.k]; p.has[b.k] = (p.has[b.k] || 0) + 1; if (D.pow > 0) p.pp += D.pow * (p.fac === 0 ? 1.2 : 1) * (b.k === 'wind' ? .5 + .5 * b.hp / b.mx : 1); else p.pu -= D.pow; }
+function tally() { for (const p of S.P) { p.has = {}; p.pp = 0; p.pu = 0; p.xb = {}; }
+  for (const b of S.blds) { const p = S.P[b.o], D = DEF[b.k]; p.has[b.k] = (p.has[b.k] || 0) + 1; if (D.pow > 0) p.pp += D.pow * (p.fac === 0 ? 1.2 : 1) * (b.k === 'wind' ? .5 + .5 * b.hp / b.mx : 1); else p.pu -= D.pow;
+    const l = lvl(b); if (l > 1 && UPB[b.k]) { p.pu += 10 * (l - 1); p.xb[b.k] = (p.xb[b.k] || 0) + .3 * (l - 1) + (l > 2 && b.k === 'yard' ? 1 : 0); } }
   for (const p of S.P) { p.pp = Math.round(p.pp); p.pf = p.pu > p.pp ? Math.max(.35, p.pp / p.pu) : 1; } }
+/* Aufrüsten: '' = möglich, sonst der Grund. Zahlt sofort, die Arbeit läuft in stepB. */
+function upWhy(p, b) { const U = UPB[b.k]; if (!U || !b.b || b.o !== p.i) return 'Dieses Gebäude lässt sich nicht aufrüsten.'; const l = lvl(b); if (l >= 3) return 'Höchststufe erreicht.'; if (b.upT !== undefined) return 'Die Aufrüstung läuft bereits.';
+  if (!count(p, 'hq') || !count(p, 'wind')) return 'Stufe 2 benötigt Stammhaus und Windrad.'; if (l >= 2 && !(DEF[b.k].tur ? count(p, 'lab') : count(p, 'radar'))) return DEF[b.k].tur ? 'Turm-Stufe 3 benötigt ein Bernsteinlabor.' : 'Stufe 3 benötigt einen Lotsenturm.';
+  if (p.money < U.c[l]) return 'Nicht genug Geld.'; return ''; }
+function upgradeB(p, b) { if (upWhy(p, b)) return false; const U = UPB[b.k], l = lvl(b); p.money -= U.c[l]; b.inv = (b.inv || 0) + U.c[l]; b.upT = 0; b.upLeft = U.t[l]; ev({t: 'upstart', x: b.x, y: b.y, o: b.o, k: b.k}); return true; }
+function upStep(b, p) { const U = UPB[b.k], l = lvl(b), tt = U.t[l]; b.upT += DT / tt * p.pf; b.upLeft = Math.max(0, (1 - b.upT) * tt);
+  if (b.upT >= 1) { delete b.upT; delete b.upLeft; b.lv = l + 1; if (b.lv === 3 && DEF[b.k].tur) { const m = DEF[b.k].hp * 1.5; b.hp = b.hp / b.mx * m; b.mx = m; } tally(); ev({t: 'level', x: b.x, y: b.y, o: b.o, k: b.k, lv: b.lv, id: b.id}); } }
 
 /* ---------- Sicht ---------- */
 const discs = {};
 function disc(r) { r = Math.round(r); if (!discs[r]) { const d = []; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) d.push(x, y); discs[r] = d; } return discs[r]; }
 function see() { const h = S.human; if (h < 0) { S.vis.fill(1); S.exp.fill(1); for (const b of S.blds) b.seen = true; return; }
   S.vis.fill(0); const bonus = S.P[h].fac === 0 ? 1 : 0;
-  const mark = e => { const d = disc(DEF[e.k].sight + (e.b ? 0 : bonus)), cx = e.x | 0, cy = e.y | 0; for (let i = 0; i < d.length; i += 2) { const x = cx + d[i], y = cy + d[i + 1]; if (inMap(x, y)) S.vis[y * N + x] = S.exp[y * N + x] = 1; } };
+  const vb = upl(h, 'vis'); const mark = e => { const d = disc(DEF[e.k].sight + (e.b ? 0 : bonus) + vb), cx = e.x | 0, cy = e.y | 0; for (let i = 0; i < d.length; i += 2) { const x = cx + d[i], y = cy + d[i + 1]; if (inMap(x, y)) S.vis[y * N + x] = S.exp[y * N + x] = 1; } };
   for (const e of S.units) if (e.o === h) mark(e); for (const e of S.blds) if (e.o === h) mark(e);
   for (const b of S.blds) if (!b.seen && bvis(b)) b.seen = true; }
 const bvis = b => { for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (S.vis[(b.cy + y) * N + b.cx + x]) return true; return false; };
@@ -267,7 +294,7 @@ function acquire(u, R) { const D = DEF[u.k], W = D.w; let best = null, bs = BIG;
     let s = d - MULT[W.cls][T.ar] * 3.5 + (t.hp / t.mx) * 1.2; if (T.b) s += T.w ? 0 : 7; else if (!T.w) s += 2; if (T.wall) s += 12; if (s < bs) { bs = s; best = t; } };
   around(u.x, u.y, R + 1, test); if (!best || !DEF[best.k].w) for (const b of S.blds) if (Math.abs(b.x - u.x) < R + 3 && Math.abs(b.y - u.y) < R + 3) test(b);
   return best; }
-function damage(t, d, cls, src) { if (!S.E.has(t.id)) return; const D = DEF[t.k]; t.hp -= d * MULT[cls][D.ar] * (1 - .08 * upl(t.o, 'arm')); const was = t.hit; t.hit = S.t; t.by = src ? src.id : 0;
+function damage(t, d, cls, src) { if (!S.E.has(t.id)) return; const D = DEF[t.k]; t.hp -= d * MULT[cls][D.ar] * (1 - .08 * upl(t.o, 'arm')) * (t.b && (D.wall || D.tur) && upl(t.o, 'wal') ? 1 / (1 + .15 * upl(t.o, 'wal')) : 1); const was = t.hit; t.hit = S.t; t.by = src ? src.id : 0;
   const p = S.P[t.o]; if (p.A && src && (t.b || D.harv)) p.A.alarm = {x: t.x, y: t.y, t: S.t};
   if (t.o === S.human && src && S.t - was > 6) ev({t: 'alarm', x: t.x, y: t.y, b: t.b, h: D.harv});
   if (t.hp <= 0) killE(t, src);
@@ -276,7 +303,7 @@ function blast(x, y, r, d, cls, src, o, air) { const L = [];
   around(x, y, r + 1, u => { if (u.o !== o && !!DEF[u.k].air === !!air) { const q = Math.hypot(u.x - x, u.y - y) - DEF[u.k].r; if (q < r) L.push([u, q]); } });
   if (!air) for (const b of S.blds) if (b.o !== o) { const q = distTo({x, y}, b); if (q < r) L.push([b, q]); }
   for (const [e, q] of L) damage(e, d * (1 - .6 * Math.max(0, q) / r), cls, src); }
-function fire(u, t) { const W = DEF[u.k].w, rk = 1 + .18 * u.rk, d = W.d * rk * (1 + .1 * upl(u.o, 'dmg')); u.cd = W.cd * (.94 + rnd() * .12);
+function fire(u, t) { const W = wOf(u), rk = 1 + .18 * u.rk, d = W.d * rk * (1 + .1 * upl(u.o, 'dmg')); u.cd = W.cd * (.94 + rnd() * .12);
   const an = Math.atan2(t.y - u.y, t.x - u.x), e = {t: 'fire', id: u.id, k: u.k, pr: W.pr, x: u.x, y: u.y, tx: t.x, ty: t.y, a: an, z: DEF[u.k].air ? 2.4 : 0, tz: DEF[t.k].air ? 2.4 : t.b ? .5 : .25};
   ev(e);
   if (W.pr === 'mg' || W.pr === 'beam') damage(t, d, W.cls, u);
@@ -308,7 +335,7 @@ function separate() { for (const u of S.units) { const D = DEF[u.k]; around(u.x,
     /* Seitlich ausweichen, damit sich Gegenverkehr nicht verkeilt */
     const nx = dx / d, ny = dy / d, sx = -ny * .35, sy = nx * .35; shift(u, -(nx + sx) * p * wu, -(ny + sy) * p * wu); shift(v, (nx + sx) * p * wv, (ny + sy) * p * wv); }); } }
 
-function stepUnit(u) { const D = DEF[u.k], W = D.w; u.px = u.x; u.py = u.y; u.pa = u.a; u.pta = u.ta; u.mv = 0; u.fix = 0; if (u.cd > 0) u.cd -= DT;
+function stepUnit(u) { const D = DEF[u.k], W = wOf(u); u.px = u.x; u.py = u.y; u.pa = u.a; u.pta = u.ta; u.mv = 0; u.fix = 0; if (u.cd > 0) u.cd -= DT;
   if (u.rk > 1 && S.t - u.hit > 5 && u.hp < u.mx) u.hp = Math.min(u.mx, u.hp + u.mx * .01 * DT * 2);
   let o = u.od, tg = u.tgt ? S.E.get(u.tgt) : null; if (tg && tg.o === u.o) tg = null; if (!tg) u.tgt = 0;
   if (D.harv) return harvest(u, D);
@@ -341,19 +368,22 @@ function shootAt(u, D, W, aim) { if (aim) { const an = Math.atan2(aim.y - u.y, a
   else if (!u.b) u.ta += clamp(adiff(u.ta, u.a), -.12, .12); }
 
 /* ---------- Bernstein ernten ---------- */
+const capOf = u => 600 * (1 + .2 * upl(u.o, 'cap'));
 function findAmb(u, x, y) { let b = -1, bs = BIG; const taken = new Set(); for (const v of S.units) if (v !== u && v.od.t === 'harv' && v.od.c !== undefined) taken.add(v.od.c);
   for (let c = 0; c < N * N; c++) if (S.amb[c] > 20 && S.reg[c] && !taken.has(c)) { const d = Math.hypot(c % N + .5 - x, (c / N | 0) + .5 - y) - Math.min(2, S.amb[c] / 200); if (d < bs) { bs = d; b = c; } } return b; }
-function harvest(u, D) { const o = u.od, CAP = 600; u.ta = u.a;
+function harvest(u, D) { const o = u.od, CAP = capOf(u); u.ta = u.a;
   if (o.t === 'move' || o.t === 'amove') { if (Math.hypot(o.x - u.x, o.y - u.y) < .4 || u.st > 60) { u.od = {t: 'idle'}; u.st = 0; } else { const bx = u.x, by = u.y; go(u, o.x, o.y); if (Math.hypot(bx - u.x, by - u.y) < .01) u.st++; } return; }
   if (o.t !== 'harv') { u.idl = (u.idl || 0) + DT; if (u.idl > 12) { u.idl = 0; u.od = {t: 'harv'}; } return; }
   if (u.load >= CAP || o.ret) { let b = o.b && S.E.get(o.b); if (!b || b.o !== u.o || b.k !== 'smelt') { b = null; let bd = BIG; for (const e of S.blds) if (e.o === u.o && e.k === 'smelt') { const d = distTo(u, e); if (d < bd) { bd = d; b = e; } } o.b = b ? b.id : 0; } if (!b) return;
-    if (distTo(u, b) < 1.15) { u.fix = 1; const v = Math.min(u.load, 350 * DT), p = S.P[u.o], g = v * (p.ai ? DIFF[p.ai].inc : 1); u.load -= v; p.money += g; p.got += g; if (u.load <= 0) { u.load = 0; o.ret = 0; o.c = undefined; o.b = 0; } } else go(u, b.x, b.y, b); return; }
+    if (distTo(u, b) < 1.15) { u.fix = 1; const v = Math.min(u.load, 350 * DT * (1 + .25 * upl(u.o, 'unl'))), p = S.P[u.o], g = v * (p.ai ? DIFF[p.ai].inc : 1) * (1 + .35 * (lvl(b) - 1)); u.load -= v; p.money += g; p.got += g; if (u.load <= 0) { u.load = 0; o.ret = 0; o.c = undefined; o.b = 0; } } else go(u, b.x, b.y, b); return; }
   if (o.c === undefined || S.amb[o.c] < 1) { if (u.wait > 0) { u.wait -= DT; return; } let x = u.x, y = u.y; if (u.lc !== undefined) { x = u.lc % N; y = u.lc / N | 0; } const c = findAmb(u, x, y); if (c < 0) { if (u.load > 0) o.ret = 1; else u.wait = 3; return; } o.c = u.lc = c; }
   const x = o.c % N + .5, y = (o.c / N | 0) + .5; if (Math.hypot(x - u.x, y - u.y) < .7) { u.fix = 1; const v = Math.min(42 * DT, S.amb[o.c], CAP - u.load); S.amb[o.c] -= v; u.load += v; u.dig = S.t; if (S.tick % 10 === 0) S.ambDirty = true; if (u.load >= CAP) o.ret = 1; } else { const bx = u.x, by = u.y; go(u, x, y); if (Math.hypot(bx - u.x, by - u.y) < .005) { if (++u.st > 60) { u.st = 0; o.c = undefined; u.lc = undefined; } } else u.st = Math.max(0, u.st - 1); } }
 
 /* ---------- Gebäude und Produktion ---------- */
 function stepB(b) { const D = DEF[b.k], p = S.P[b.o]; b.pta = b.ta; if (b.cd > 0) b.cd -= DT;
-  if (D.w && p.pf >= 1 && S.t - b.born > 1.5) { let t = b.tgt && S.E.get(b.tgt); if (t && (t.o === b.o || distTo(b, t) > D.w.r)) t = null; if (!t && (S.tick + b.id) % 6 === 0) t = acquire(b, D.w.r); b.tgt = t ? t.id : 0; shootAt(b, D, D.w, t); }
+  if (b.upT !== undefined) { upStep(b, p); if (S.tick % 10 === 0) ev({t: 'upfx', x: b.x, y: b.y, w: b.w, id: b.id}); }
+  if (D.w && p.pf >= 1 && S.t - b.born > 1.5 && b.upT === undefined) { const W = wOf(b); let t = b.tgt && S.E.get(b.tgt); if (t && (t.o === b.o || distTo(b, t) > W.r)) t = null; if (!t && (S.tick + b.id) % 6 === 0) t = acquire(b, W.r); b.tgt = t ? t.id : 0; shootAt(b, D, W, t); }
+  if (b.k === 'repar' && p.pf >= 1) around(b.x, b.y, 4, u => { if (u.o === b.o && !DEF[u.k].air && u.hp < u.mx && Math.hypot(u.x - b.x, u.y - b.y) < 4) { u.hp = Math.min(u.mx, u.hp + u.mx * (DEF[u.k].ar === 'inf' ? .04 : .025) * DT); if (S.tick % 12 === 0) ev({t: 'spark', x: u.x, y: u.y}); } });
   if (b.k === 'sun' && p.pf >= 1 && b.ch < 300) { b.ch += DT; if (b.ch >= 300) { b.ch = 300; ev({t: 'sunready', o: b.o}); } }
   if (b.k === 'dock' && p.pf >= 1) around(b.x, b.y, 4, u => { if (u.o === b.o && DEF[u.k].ar !== 'inf' && u.hp < u.mx && Math.hypot(u.x - b.x, u.y - b.y) < 3.6 && p.money > 1) { const v = Math.min(u.mx - u.hp, u.mx * .06 * DT); u.hp += v; p.money -= v / u.mx * DEF[u.k].c * .25; if (S.tick % 12 === 0) ev({t: 'spark', x: u.x, y: u.y}); } });
   if (b.rep) { if (b.hp >= b.mx) b.rep = false; else if (p.money > 1) { const v = Math.min(b.mx - b.hp, 28 * DT); b.hp += v; p.money -= v / b.mx * D.c * .35; if (S.tick % 14 === 0) ev({t: 'spark', x: b.x + (rnd() - .5) * b.w, y: b.y + (rnd() - .5) * b.h}); } } }
@@ -361,21 +391,27 @@ function stepP(p) { if (p.dead) return; const rate = p.ai ? DIFF[p.ai].rate : 1;
   for (const tab of TABS) { const q = p.q[tab]; if (!q.length) continue; const it = q[0], D = DEF[it.k];
     if (!D.need.every(n => count(p, n))) { p.money += it.paid; q.shift(); continue; }
     if (it.ok) { if (!D.b) release(p, q, it); continue; }
-    const n = D.b ? 1 : count(p, D.at), step = DT / D.t * rate * p.pf * (1 + .4 * (n - 1)), cost = D.c * Math.min(step, 1 - it.pr); it.hold = p.money < cost; if (it.hold) continue;
+    const bt = upl(p.i, 'bt'), n = D.b ? 1 : count(p, D.at) + ((p.xb && p.xb[D.at]) || 0), step = DT / D.t * rate * p.pf * (1 + .4 * (n - 1)) * (bt ? 1 / (1 - (D.b ? BTB : BTU)[bt]) : 1), cost = D.c * Math.min(step, 1 - it.pr); it.hold = p.money < cost; if (it.hold) continue;
     p.money -= cost; it.paid += cost; it.pr += step; if (it.pr >= 1) { it.pr = 1; it.ok = true; if (D.b) ev({t: 'ready', o: p.i, k: it.k}); else release(p, q, it); } } }
 function release(p, q, it) { const D = DEF[it.k]; let b = null; for (const e of S.blds) if (e.o === p.i && e.k === D.at && (!b || e.prim)) b = e; if (!b) return; q.shift(); spawn(it.k, p.i, b); p.built++; ev({t: 'unit', o: p.i, k: it.k}); }
 
 /* ---------- Computergegner ---------- */
+function aiBuild(p, X) { const easy = p.ai === 'leicht', t = S.t;
+  if (!p.q.wehr.length && t > 500 && count(p, 'repar') < (easy ? 1 : 2) && p.money > 800 && avail(p, 'repar')) enqueue(p, 'repar');
+  if (S.blds.some(b => b.o === p.i && b.upT !== undefined && !DEF[b.k].tur)) return;
+  const res = easy ? 1400 : 700; if (t < (easy ? 360 : 240) || (easy && rnd() < .6)) return;
+  for (const k of ['smelt', 'bar', 'yard']) for (const b of S.blds) if (b.o === p.i && b.k === k && !upWhy(p, b) && p.money > UPB[k].c[lvl(b)] + res) { upgradeB(p, b); return; }
+  if (t > 400 && p.money > 1500) for (const b of S.blds) if (b.o === p.i && DEF[b.k].tur && !upWhy(p, b)) { upgradeB(p, b); return; } }
 function aiSpot(p, k) { const D = DEF[k], hq = S.blds.find(b => b.o === p.i && b.k === 'hq') || S.blds.find(b => b.o === p.i); if (!hq) return null; const mid = (N - 1) / 2, rad = 17 + (N - 96) / 6, dx = mid - hq.x, dy = mid - hq.y, L = Math.hypot(dx, dy) || 1; let best = null, bs = BIG;
   for (let y = 2; y < N - 5; y++) for (let x = 2; x < N - 5; x++) { const cx = x + D.w_ / 2, cy = y + D.h_ / 2, d = Math.hypot(cx - hq.x, cy - hq.y); if (d > rad) continue; let ok = true;
     for (let j = -1; j <= D.h_ && ok; j++) for (let i = -1; i <= D.w_; i++) { const c = (y + j) * N + x + i; if (S.blk[c] || (S.amb[c] > 0 && i >= 0 && j >= 0 && i < D.w_ && j < D.h_)) { ok = false; break; } }
     if (!ok) continue; if (S.occ[(y + D.h_ + 1) * N + x + 1]) continue;
     let s = d + rnd() * 2; const front = ((cx - hq.x) * dx + (cy - hq.y) * dy) / L;
-    if (k === 'smelt') { let a = BIG; for (const f of S.ambl || []) a = Math.min(a, Math.hypot(f[0] - cx, f[1] - cy)); s = d * .5 + Math.abs(a - 4.5) * 2; } else if (D.tab === 'wehr' && k !== 'sun') s = Math.abs(front - 8.5) * 2 + rnd() * 9; else if (k === 'wind' || k === 'sun' || k === 'lab') s = d + front * .8 + rnd() * 2;
+    if (k === 'smelt') { let a = BIG; for (const f of S.ambl || []) a = Math.min(a, Math.hypot(f[0] - cx, f[1] - cy)); s = d * .5 + Math.abs(a - 4.5) * 2; } else if (D.tab === 'wehr' && k !== 'sun' && k !== 'repar') s = Math.abs(front - 8.5) * 2 + rnd() * 9; else if (k === 'wind' || k === 'sun' || k === 'lab' || k === 'kraft' || k === 'forsch') s = d + front * .8 + rnd() * 2;
     if (s < bs && canPlace(p, k, x, y)) { bs = s; best = [x, y]; } }
   return best; }
-function aiNext(p) { const h = k => count(p, k), t = S.t, easy = p.ai === 'leicht'; if (!h('wind')) return 'wind'; if (p.pp - p.pu < 25) return 'wind';
-  const L = [['smelt', 1, 0], ['bar', 1, 0], ['yard', 1, 40], ['smelt', 2, easy ? 420 : 120], ['radar', 1, easy ? 420 : 200], ['dock', 1, 330], ['lab', 1, easy ? 900 : 400], ['pad', 1, easy ? 800 : 480], ['yard', 2, easy ? 1e9 : 520], ['smelt', 3, 600], ['bar', 2, 700]];
+function aiNext(p) { const h = k => count(p, k), t = S.t, easy = p.ai === 'leicht'; if (!h('wind')) return 'wind'; if (p.pp - p.pu < 25) return AI2 && avail(p, 'kraft') && p.money > 1500 && h('kraft') < 3 ? 'kraft' : 'wind';
+  const L = [['smelt', 1, 0], ['bar', 1, 0], ['yard', 1, 40], ['smelt', 2, easy ? 420 : 120], ['radar', 1, easy ? 420 : 200], ['dock', 1, 330], ['lab', 1, easy ? 900 : 400], ['pad', 1, easy ? 800 : 480], ['yard', 2, easy ? 1e9 : 520], ['smelt', 3, 600], ['bar', 2, 700]]; if (AI2) L.push(['forsch', 1, easy ? 1e9 : 800]);
   for (const [k, n, at] of L) if (h(k) < n && t >= at && avail(p, k)) return k; return null; }
 function aiTarget(p, x, y) { let b = null, bs = BIG; for (const e of S.blds) if (e.o !== p.i && !DEF[e.k].wall) { const d = Math.hypot(e.x - x, e.y - y) + (e.o === S.human ? 0 : 12); if (d < bs) { bs = d; b = e; } } return b; }
 function aiThink(p) { const A = p.A, X = DIFF[p.ai], mine = S.units.filter(u => u.o === p.i), army = mine.filter(u => DEF[u.k].w); { const m = mine.find(u => u.k === 'baufz'); if (m && !S.blds.some(b => b.o === p.i)) { deploy(m); return; } } if (S.cfg.demo) { for (const u of army) if (u.od.t === 'idle' && !u.tgt) { const t = aiTarget(p, u.x, u.y); if (t) order([u], {t: 'amove', x: t.x + rnd() * 4 - 2, y: t.y + rnd() * 4 - 2}); } }
@@ -385,7 +421,8 @@ function aiThink(p) { const A = p.A, X = DIFF[p.ai], mine = S.units.filter(u => 
   const harv = mine.length - army.length, wantH = Math.min(6, count(p, 'smelt') * 2); if (!p.q.veh.length) { if (harv < wantH && avail(p, 'samm')) enqueue(p, 'samm'); else if (army.length < X.cap && p.money > 700) { const o = [['barsch', 5], ['hecht', S.t < 400 ? 2 : .5], ['igel', 2], ['krabbe', 1.6], ['kugel', 1], ['walross', 3], ['narwal', 2.4]].filter(e => avail(p, e[0])); let r = rnd() * o.reduce((s, e) => s + e[1], 0); for (const e of o) if ((r -= e[1]) <= 0) { enqueue(p, e[0]); break; } } }
   if (!p.q.inf.length && army.length < X.cap && p.money > 250 && (S.t < 300 || p.money > 900)) enqueue(p, rnd() < .6 ? 'guard' : 'harp');
   if (!p.q.luft.length && army.length < X.cap && p.money > 1500 && avail(p, 'rochen') && mine.filter(u => u.k === 'rochen').length < 5) enqueue(p, 'rochen');
-  if (count(p, 'lab')) for (const k of ['dmg', 'arm', 'spd']) if (p.money > upCost(p, k) + 900 && research(p, k)) break;
+  if (count(p, 'lab')) for (const k of AI2 ? ['dmg', 'arm', 'cap', 'spd', 'unl', 'sch', 'bt', 'wal', 'rng', 'vis'] : ['dmg', 'arm', 'spd']) if (p.money > upCost(p, k) + 900 && research(p, k)) break;
+  if (AI2) aiBuild(p, X);
   for (const b of S.blds) if (b.o === p.i) { if (b.hp < b.mx * .7 && p.money > 600) b.rep = true; if (b.k === 'sun' && b.ch >= 300) { let bt = null, bv = 0; for (const e of S.blds) if (e.o !== p.i && !DEF[e.k].wall) { let v = 0; for (const f of S.blds) if (f.o === e.o && Math.hypot(f.x - e.x, f.y - e.y) < 3.5) v += DEF[f.k].c; if (e.o === S.human) v *= 1.5; if (v > bv) { bv = v; bt = e; } } if (bt) fireSun(b, bt.x, bt.y); } }
   const hq = S.blds.find(b => b.o === p.i); if (!hq || S.cfg.demo) return; const home = army.filter(u => !u.wave);
   if (A.alarm && S.t - A.alarm.t < 5) { const a = A.alarm; if (Math.hypot(a.x - hq.x, a.y - hq.y) < 28) { const D = home.filter(u => u.od.t === 'idle' && !u.tgt || u.od.t === 'move'); if (D.length) order(D, {t: 'amove', x: a.x, y: a.y}); } }

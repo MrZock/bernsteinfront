@@ -62,6 +62,20 @@ const PLAN = {
   sun(P) { const b = new Kit(), t = new Kit(); base(b, P, 2, 2); b.slab(P.hull, 1.4, .55, 1.4, .75, 0, .45, 0).slab(P.acc, 1.44, .08, 1.44, .98, 0, .26, 0).cyl(P.hull2, .2, .34, .9, 0, 1.1, 0, {n: 8}); for (const s of [-1, 1]) b.box(P.dark, .1, .9, .1, 0, 1.75, s * .72).box(P.dark, .1, .1, .7, 0, 1.38, s * .4);
     t.cyl('#fff4d8', .66, .6, .08, 0, 0, 0, {n: 6, g: .6}); for (let i = 0; i < 6; i++) { const a = i * 1.0472 + .5236; t.cyl('#ffe9b0', .34, .3, .06, Math.cos(a) * .86, .13, Math.sin(a) * .86, {n: 6, g: .5, rz: Math.cos(a) * .3, rx: -Math.sin(a) * .3}); } t.ring(P.acc, .64, .05, 0, .04, 0, {rx: H, n: 6}); return {body: b, tilt: [t, 0, 2.1, 0]}; },
 
+  kraft(P) { const b = new Kit(), t = new Kit(); base(b, P, 2, 2);
+    b.slab(P.hull, 1.5, .55, 1.5, .82, 0, .45, 0).slab(P.acc, 1.54, .08, 1.54, .98, 0, .26, 0).cyl(P.hull2, .46, .52, .8, 0, .98, 0, {n: 12}).ring(P.dark, .5, .06, 0, .68, 0, {rx: H}).ring(P.dark, .48, .06, 0, 1.12, 0, {rx: H}).dome(P.hull, .46, 0, 1.38, 0).cyl(P.glow, .12, .12, .5, 0, 1.9, 0, {n: 6, g: .8});
+    for (const s of [-1, 1]) b.cyl(P.dark, .2, .26, 1.1, s * .58, .8, -.5 * s, {n: 8, rz: s * .12}).cyl(P.acc, .22, .22, .06, s * .62, 1.36, -.5 * s, {n: 8});
+    b.box(P.dark, .5, .3, .12, 0, .4, .78).box(P.glow, .34, .06, .03, 0, .45, .85, {g: 1}).box('#ffb02e', .3, .2, .04, 0, .95, .5, {g: .7}); windows(b, P, 3, .3, -.2, .62, .76);
+    t.add(new THREE.OctahedronGeometry(.2), '#ffb02e', 0, 0, 0, {sy: 1.5, g: 1}); return {body: b, spin: [t, 0, .98, .52, 'y', 1.6], smoke: [[.58, 1.5, -.5], [-.58, 1.5, .5]]}; },
+  repar(P) { const b = new Kit(), t = new Kit();
+    b.slab('#8f84a6', .96, .16, .96, .92, 0, .08, 0).slab(P.acc, .7, .08, .7, .97, 0, .2, 0).cyl(P.hull, .2, .28, .9, 0, .7, 0, {n: 6}).box(P.hull2, .46, .14, .46, 0, 1.22, 0).box(P.dark, .14, .5, .14, 0, 1.5, 0).box('#ffcf3a', .3, .05, .3, 0, .3, 0)
+     .box(P.dark, .9, .08, .1, .2, 1.78, 0).box(P.glow, .1, .1, .1, -.28, 1.78, 0, {g: 1}).box(P.hull2, .04, .7, .04, .3, 1.64, 0, {rz: .7}).box(P.hull2, .04, .7, .04, .3, 1.64, 0, {rz: -.7});
+    t.cyl(P.dark, .012, .012, .4, 0, -.2, 0, {n: 4}).box(P.acc, .14, .08, .14, 0, -.42, 0).box(P.glow, .07, .05, .07, 0, -.48, 0, {g: 1}); return {body: b, spin: [t, .6, 1.78, 0, 'y', .7]}; },
+  forsch(P) { const b = new Kit(), t = new Kit(); base(b, P, 3, 2);
+    b.slab(P.hull, 2.5, .5, 1.4, .88, 0, .45, 0).slab(P.acc, 2.54, .08, 1.44, .98, 0, .26, 0).cyl(P.hull2, .5, .55, .3, -.8, .85, 0, {n: 12}).dome(P.glow, .42, -.8, 1, 0, {g: .45}).cyl(P.hull2, .4, .45, .3, .9, .85, 0, {n: 10}).dome(P.glow, .32, .9, .98, 0, {g: .45})
+     .box(P.hull2, .9, .12, .5, .05, .84, 0).box(P.dark, .06, .6, .06, .05, 1.2, 0).ring(P.acc, .4, .04, .05, 1.5, 0, {rx: H}); windows(b, P, 6, .3, 0, .5, .72); windows(b, P, 6, .3, 0, .5, -.72, Math.PI); b.box(P.dark, .4, .4, .08, 1.1, .42, .72);
+    t.add(new THREE.OctahedronGeometry(.3), '#ffb02e', 0, 0, 0, {sy: 1.6, g: .85}); return {body: b, spin: [t, .05, 1.5, 0, 'y', 1.2]}; },
+
   guard: P => inf(P, k => k.box(P.dark, .3, .045, .045, .17, .36, .09).box(P.acc, .08, .05, .06, .02, .36, .09)),
   harp: P => inf(P, k => k.cyl(P.dark, .04, .04, .5, .08, .52, .12, {rz: -H, n: 6}).add(new THREE.ConeGeometry(.055, .14, 5), P.glow, .38, .52, .12, {rz: -H, g: .7}).box(P.hull2, .1, .2, .16, -.12, .4, 0)),
   mech: P => inf(P, k => k.box('#ffcf3a', .14, .24, .2, -.13, .4, 0).box(P.dark, .16, .12, .06, .1, .24, .14).cyl(P.glow, .02, .02, .16, -.13, .6, .06, {n: 5, g: 1}), '#ffcf3a'),
