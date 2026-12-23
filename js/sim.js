@@ -12,7 +12,7 @@ const DEF = {
   smelt: {b:1,n:'Schmelze',w_:3,h_:3,hp:950,c:1400,t:20,pow:-30,sight:6,tab:'bau',need:['hq','wind'],d:'Macht aus Bernstein Geld. Ein Sammler ist inklusive.'},
   bar:   {b:1,n:'Kaserne',w_:2,h_:2,hp:600,c:500,t:12,pow:-20,sight:6,tab:'bau',need:['hq','wind'],d:'Bildet Fußtruppen aus.'},
   yard:  {b:1,n:'Werft',w_:3,h_:3,hp:1000,c:1500,t:22,pow:-30,sight:6,tab:'bau',need:['hq','smelt','bar'],d:'Baut Fahrzeuge. Schiffe wären ohne Meer unpraktisch.'},
-  radar: {b:1,n:'Lotsenturm',w_:2,h_:2,hp:600,c:900,t:18,pow:-40,sight:12,tab:'bau',need:['hq','yard'],d:'Schaltet die Übersichtskarte und bessere Technik frei.'},
+  radar: {b:1,n:'Lotsenturm',w_:2,h_:2,hp:600,c:900,t:18,pow:-40,sight:12,tab:'bau',need:['hq','yard'],d:'Schaltet Übersichtskarte (braucht vollen Strom) und bessere Technik frei.'},
   dock:  {b:1,n:'Trockendock',w_:2,h_:2,hp:600,c:800,t:15,pow:-20,sight:5,tab:'bau',need:['hq','yard'],d:'Repariert Fahrzeuge in der Nähe.'},
   pad:   {b:1,n:'Rochennest',w_:3,h_:2,hp:700,c:1000,t:18,pow:-30,sight:6,tab:'bau',need:['hq','radar'],d:'Heimat der Fluggeräte.'},
   lab:   {b:1,n:'Bernsteinlabor',w_:2,h_:2,hp:650,c:1600,t:28,pow:-60,sight:6,tab:'bau',need:['hq','radar'],d:'Schwere Technik für schwere Fälle.'},
@@ -31,6 +31,7 @@ const DEF = {
   hecht: {n:'Hecht',hp:190,c:500,t:7,ar:'light',sp:4,r:.38,tr:6,sight:8,tur:1,tab:'veh',at:'yard',need:['yard'],d:'Schneller Späher mit Schnellfeuer.',
           w:{r:5,d:9,cd:.28,cls:'mg',pr:'mg'}},
   samm:  {n:'Sammler',hp:700,c:1100,t:13,ar:'heavy',sp:1.9,r:.55,tr:3,sight:5,tab:'veh',at:'yard',need:['yard','smelt'],harv:1,d:'Erntet Bernstein. Das wichtigste Fahrzeug auf dem Feld.'},
+  baufz: {n:'Baufahrzeug',hp:900,c:2800,t:30,ar:'heavy',sp:1.5,r:.62,tr:2.2,sight:6,tab:'veh',at:'yard',need:['yard','radar'],mcv:1,d:'Entfaltet sich zum Stammhaus. So entsteht überall eine zweite Basis.'},
   barsch:{n:'Barsch',hp:380,c:800,t:10,ar:'heavy',sp:2.3,r:.46,tr:3.4,sight:7,tur:1,tab:'veh',at:'yard',need:['yard'],d:'Der verlässliche Kampfpanzer.',
           w:{r:5.6,d:38,cd:1.7,cls:'ap',pr:'shell'}},
   igel:  {n:'Seeigel',hp:260,c:700,t:9,ar:'light',sp:2.7,r:.42,tr:4,sight:7.5,tur:1,tab:'veh',at:'yard',need:['yard'],d:'Stachelraketen gegen Luft und Fußtruppen.',
@@ -166,7 +167,7 @@ function newGame(cfg) {
   S.ambl = []; for (let c = 0; c < N * N; c++) if (S.amb[c] > 0) S.ambl.push([c % N + .5, (c / N | 0) + .5]);
   touchMap();
   S.P.forEach((p, i) => { const [x, y] = STARTS[p.st], c = cfg.players[i];
-    addB('hq', i, (x | 0) - 1, (y | 0) - 1);
+    if (cfg.mcv) addU('baufz', i, x, y, Math.PI / 2); else addB('hq', i, (x | 0) - 1, (y | 0) - 1);
     (c.base || []).forEach(k => { const s = aiSpot(p, k); if (s) { const b = addB(k, i, s[0], s[1]); if (k === 'smelt') spawn('samm', i, b); if (k === 'sun') b.ch = c.ch || 0; } });
     const sx = x < 48 ? 1 : -1, sy = y < 48 ? 1 : -1;
     (c.army || ['guard', 'guard', 'guard', 'barsch']).forEach((k, j) => { const s = snap(x + sx * (4 + j % 6), y + sy * (4 + (j / 6 | 0))); addU(k, i, s[0], s[1], Math.atan2(sy, sx)); }); });
@@ -209,6 +210,7 @@ function order(us, o, quiet) {
       u.od = {t: o.t, x, y, gx: base[0], gy: base[1]}; u.tgt = 0; u.st = 0; u.wt = 0; u.ax = x; u.ay = y; });
   } else for (const u of us) { const D = DEF[u.k];
     if (o.t === 'stop') { u.od = {t: 'idle'}; u.tgt = 0; u.ax = u.x; u.ay = u.y; }
+    else if (o.t === 'deploy') { if (D.mcv) deploy(u); }
     else if (o.t === 'harv') { if (D.harv) u.od = {t: 'harv', c: o.c}; }
     else if (tg && o.t === 'atk') { if (u.k === 'mech') { if (tg.b && !DEF[tg.k].wall) u.od = {t: 'cap', id: tg.id}; } else if (D.w && (!DEF[tg.k].air || D.w.aa)) { u.od = {t: 'atk', id: tg.id}; u.tgt = tg.id; } }
     else if (tg && o.t === 'cap') u.od = u.k === 'mech' ? {t: 'cap', id: tg.id} : u.od;
@@ -216,6 +218,11 @@ function order(us, o, quiet) {
 }
 const count = (p, k) => p.has[k] || 0;
 function avail(p, k) { const D = DEF[k]; return D.tab && (D.fac === undefined || D.fac === p.fac) && D.need.every(n => count(p, n)) && !(D.one && count(p, k)); }
+function deploy(u) { const D = DEF.hq; if (!S.E.has(u.id)) return false;
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const cx = Math.round(u.x - D.w_ / 2) + dx, cy = Math.round(u.y - D.h_ / 2) + dy; let ok = true;
+    for (let y = 0; y < D.h_ && ok; y++) for (let x = 0; x < D.w_; x++) { const a = cx + x, b = cy + y; if (!inMap(a, b) || S.blk[b * N + a] || S.amb[b * N + a] > 0) { ok = false; break; } }
+    if (!ok) continue; u.gone = true; killE(u); const b = addB('hq', u.o, cx, cy); S.P[u.o].built++; ev({t: 'place', x: b.x, y: b.y, o: u.o, k: 'hq'}); tally(); see(); return true; }
+  ev({t: 'nodeploy', o: u.o}); return false; }
 function enqueue(p, k) { const D = DEF[k], q = p.q[D.tab]; if (!avail(p, k)) return false;
   if (D.b ? q.length : q.length >= 20) return false; q.push({k, pr: 0, paid: 0, ok: false}); return true; }
 function cancel(p, k) { const q = p.q[DEF[k].tab]; for (let i = q.length - 1; i >= 0; i--) if (q[i].k === k) { p.money += q[i].paid; q.splice(i, 1); return true; } return false; }
@@ -322,6 +329,7 @@ function stepUnit(u) { const D = DEF[u.k], W = D.w; u.px = u.x; u.py = u.y; u.pa
         u.st = Math.max(0, u.st + (Math.hypot(u.x - (u.lx ?? 0), u.y - (u.ly ?? 0)) < D.sp * .1 ? 1 : -4)); if (S.tick % 10 === u.id % 10) { u.lx = bx; u.ly = by; }
         if (u.st > 40 && L < 4 || u.st > 160) { u.od = {t: 'idle'}; u.ax = u.x; u.ay = u.y; u.st = 0; } } }
     else if (o.t === 'idle' && !tg && Math.hypot(u.x - u.ax, u.y - u.ay) > 2.5) { if (lane(u.x, u.y, u.ax, u.ay) || D.air) go(u, u.ax, u.ay); else { u.od = {t: 'move', x: u.ax, y: u.ay, gx: u.ax, gy: u.ay}; } } }
+  if (u.mv && !D.air && (D.ar === 'heavy' || D.ar === 'light')) around(u.x, u.y, .8, v => { if (v.o !== u.o && DEF[v.k].ar === 'inf' && Math.hypot(v.x - u.x, v.y - u.y) < D.r + .14) damage(v, 45, 'he', u); });
   if (W) shootAt(u, D, W, aim); }
 function shootAt(u, D, W, aim) { if (aim) { const an = Math.atan2(aim.y - u.y, aim.x - u.x); if (D.tur) { u.ta += clamp(adiff(u.ta, an), -.32, .32); } else { u.a += clamp(adiff(u.a, an), -(D.tr || 9) * DT * 1.3, (D.tr || 9) * DT * 1.3); u.ta = u.a; if (!D.boom) u.fix = 1; }
     if (u.cd <= 0 && Math.abs(adiff(u.ta, an)) < .2) fire(u, aim); }
@@ -365,7 +373,7 @@ function aiNext(p) { const h = k => count(p, k), t = S.t, easy = p.ai === 'leich
   const L = [['smelt', 1, 0], ['bar', 1, 0], ['yard', 1, 40], ['smelt', 2, easy ? 420 : 120], ['radar', 1, easy ? 420 : 200], ['dock', 1, 330], ['lab', 1, easy ? 900 : 400], ['pad', 1, easy ? 800 : 480], ['yard', 2, easy ? 1e9 : 520], ['smelt', 3, 600], ['bar', 2, 700]];
   for (const [k, n, at] of L) if (h(k) < n && t >= at && avail(p, k)) return k; return null; }
 function aiTarget(p, x, y) { let b = null, bs = BIG; for (const e of S.blds) if (e.o !== p.i && !DEF[e.k].wall) { const d = Math.hypot(e.x - x, e.y - y) + (e.o === S.human ? 0 : 12); if (d < bs) { bs = d; b = e; } } return b; }
-function aiThink(p) { const A = p.A, X = DIFF[p.ai], mine = S.units.filter(u => u.o === p.i), army = mine.filter(u => DEF[u.k].w); if (S.cfg.demo) { for (const u of army) if (u.od.t === 'idle' && !u.tgt) { const t = aiTarget(p, u.x, u.y); if (t) order([u], {t: 'amove', x: t.x + rnd() * 4 - 2, y: t.y + rnd() * 4 - 2}); } }
+function aiThink(p) { const A = p.A, X = DIFF[p.ai], mine = S.units.filter(u => u.o === p.i), army = mine.filter(u => DEF[u.k].w); { const m = mine.find(u => u.k === 'baufz'); if (m && !S.blds.some(b => b.o === p.i)) { deploy(m); return; } } if (S.cfg.demo) { for (const u of army) if (u.od.t === 'idle' && !u.tgt) { const t = aiTarget(p, u.x, u.y); if (t) order([u], {t: 'amove', x: t.x + rnd() * 4 - 2, y: t.y + rnd() * 4 - 2}); } }
   for (const tab of ['bau', 'wehr']) { const q = p.q[tab]; if (q[0] && q[0].ok) { const s = aiSpot(p, q[0].k); if (s) place(p, q[0].k, s[0], s[1]); else cancel(p, q[0].k); } }
   if (!p.q.bau.length) { const k = aiNext(p); if (k) enqueue(p, k); }
   const guns = count(p, 'gun') + count(p, 'spear'); if (!p.q.wehr.length && p.money > 900) { if (guns < Math.min(X.def, S.t / 100)) enqueue(p, count(p, 'gun') > count(p, 'spear') && avail(p, 'spear') ? 'spear' : 'gun'); else if (p.ai !== 'leicht' && S.t > 700 && p.money > 2500) enqueue(p, 'sun'); }
@@ -390,7 +398,7 @@ function step() { if (S.over) return; S.tick++; S.t += DT; rehash();
   for (let i = S.crates.length - 1; i >= 0; i--) { const c = S.crates[i]; let h = null; around(c.x, c.y, 1, u => { if (Math.hypot(u.x - c.x, u.y - c.y) < .8 && !DEF[u.k].air) h = u; }); if (h) { S.P[h.o].money += 600; S.crates.splice(i, 1); ev({t: 'crate', x: c.x, y: c.y, o: h.o}); } }
   for (const p of S.P) if (p.ai && !p.dead && S.tick % 20 === p.i * 5) aiThink(p);
   if (S.tick % 20 === 3) judge(); }
-function judge() { for (const p of S.P) if (!p.dead && !S.blds.some(b => b.o === p.i && !DEF[b.k].wall)) { p.dead = true; ev({t: 'out', o: p.i}); for (const u of S.units.filter(u => u.o === p.i)) killE(u); }
+function judge() { for (const p of S.P) if (!p.dead && !S.blds.some(b => b.o === p.i && !DEF[b.k].wall) && !S.units.some(u => u.o === p.i && u.k === 'baufz')) { p.dead = true; ev({t: 'out', o: p.i}); for (const u of S.units.filter(u => u.o === p.i)) killE(u); }
   const h = S.human, g = S.cfg.goal || {t: 'kill'}; if (h < 0) { if (S.P.filter(p => !p.dead).length < 2) S.over = 1; return; }
   let win = false, lose = S.P[h].dead; const foes = S.P.filter(p => p.i !== h && !p.dead).length;
   if (g.t === 'kill') win = !foes; if (g.t === 'hold') win = S.t >= g.s || !foes; if (g.t === 'earn') { win = S.P[h].got >= g.v; if (!win && S.t > g.s) lose = true; } if (g.t === 'mirror') win = !S.blds.some(b => b.o !== h && b.k === 'sun');
