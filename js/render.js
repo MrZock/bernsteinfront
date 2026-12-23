@@ -20,7 +20,7 @@ function initRender(cv, ov) {
   R.gl = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance'}); R.ov = ov; R.cx = ov.getContext('2d');
   R.gl.shadowMap.enabled = true; R.gl.shadowMap.type = THREE.PCFSoftShadowMap;
   R.scene = new THREE.Scene(); R.camera = new THREE.PerspectiveCamera(36, 1, 1, 160);
-  R.hemi = new THREE.HemisphereLight('#e9e2ff', '#7d5f8c', 1.55); R.sun = new THREE.DirectionalLight('#ffe9c9', 2.7); R.sun.castShadow = true; R.sun.shadow.mapSize.set(2048, 2048); R.sun.shadow.bias = -.0006; R.sun.shadow.normalBias = .03;
+  R.hemi = new THREE.HemisphereLight('#e9e2ff', '#7d5f8c', 1.55); R.sun = new THREE.DirectionalLight('#ffe9c9', 2.7); R.sun.castShadow = true; R.sun.shadow.mapSize.set(matchMedia('(pointer:coarse)').matches ? 1024 : 2048, matchMedia('(pointer:coarse)').matches ? 1024 : 2048); R.sun.shadow.bias = -.0006; R.sun.shadow.normalBias = .03;
   R.scene.add(R.hemi, R.sun, R.sun.target);
   R.mat = patch(new THREE.MeshLambertMaterial({vertexColors: true, flatShading: false}));
   R.ghost = new THREE.MeshLambertMaterial({vertexColors: true, transparent: true, opacity: .55, depthWrite: false});
@@ -96,7 +96,7 @@ function fx(e) { const sv = seenAt(e.x, e.y);
 
 /* ---------- Bild zeichnen ---------- */
 function resize() { const w = innerWidth, h = innerHeight; R.W = w; R.H = h; const pr = Math.min(devicePixelRatio || 1, [1, 1.25, 1.75][R.q]) * (R.scale || 1); R.gl.setPixelRatio(pr); R.gl.setSize(w, h, false); const d = Math.min(2, devicePixelRatio || 1); R.ov.width = w * d; R.ov.height = h * d; R.cx.setTransform(d, 0, 0, d, 0, 0); R.camera.aspect = w / h; R.dust.m.uniforms.k.value = R.fire.m.uniforms.k.value = h * pr * 1.55; const sh = R.q > 0; if (R.sun.castShadow !== sh) R.sun.castShadow = sh; }
-function placeCam() { const c = R.cam; c.d += (c.td - c.d) * .18; c.sh *= .88; const p = .93 + clamp((c.d - 14) / 60, 0, .25), sx = rr(c.sh * .5), sy = rr(c.sh * .5), off = R.offX || 0; R.camera.position.set(c.x + sx, Math.sin(p) * c.d, c.y + Math.cos(p) * c.d + sy); R.camera.lookAt(c.x + sx, 0, c.y + sy); if (off) R.camera.setViewOffset(R.W, R.H, off / 2, 0, R.W, R.H); else R.camera.clearViewOffset(); R.camera.updateProjectionMatrix(); R.camera.updateMatrixWorld();
+function placeCam() { const c = R.cam; c.d += (c.td - c.d) * .18; c.sh *= .88; const p = .93 + clamp((c.d - 14) / 60, 0, .25), sx = rr(c.sh * .5), sy = rr(c.sh * .5), off = R.offX || 0; R.camera.position.set(c.x + sx, Math.sin(p) * c.d, c.y + Math.cos(p) * c.d + sy); R.camera.lookAt(c.x + sx, 0, c.y + sy); const offy = R.offY || 0; if (off || offy) R.camera.setViewOffset(R.W, R.H, off / 2, offy / 2, R.W, R.H); else R.camera.clearViewOffset(); R.camera.updateProjectionMatrix(); R.camera.updateMatrixWorld();
   const e = c.d * .85 + 5, s = R.sun.shadow.camera; if (Math.abs(s.right - e) > .5) { s.left = -e; s.right = e; s.top = e; s.bottom = -e; s.near = 5; s.far = 110; s.updateProjectionMatrix(); } const gx = Math.round(c.x), gy = Math.round(c.y); R.sun.target.position.set(gx, 0, gy); R.sun.position.set(gx - 26, 40, gy - 14); }
 const _v = new THREE.Vector3(), _ray = new THREE.Raycaster(), _pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function proj(x, h, y) { _v.set(x, h, y).project(R.camera); return [(_v.x + 1) / 2 * R.W, (1 - _v.y) / 2 * R.H]; }

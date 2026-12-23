@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>Bernsteinfront</title>
 <meta name="claude:search" content="Bernsteinfront ist ein Echtzeit-Strategiespiel in 3D im Browser: Basis bauen, Bernstein ernten, Panzer und Fluggeräte produzieren und gegen Computergegner kämpfen. Es gibt fünf Einsätze und freie Gefechte. Dunkle Stahlkonsole mit Bernsteinakzenten, ähnlich klassischen Basisbau-Strategiespielen.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120f1c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -76,8 +77,47 @@ h2{margin:0 0 10px;font:700 26px 'Saira Condensed';letter-spacing:.04em;text-tra
 .x{position:absolute;right:12px;top:10px;background:none;border:0;font-size:22px;color:var(--dim)}
 #brief p{line-height:1.5;color:#d8d0e6}
 #loading{position:fixed;inset:0;z-index:40;background:#0a0714;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}#loading i{width:240px;height:4px;background:#241d37;border-radius:2px;overflow:hidden}#loading i b{display:block;height:100%;width:30%;background:var(--amb);animation:ld 1s infinite alternate ease-in-out}@keyframes ld{to{margin-left:70%}}
-@media(max-width:760px){:root{--sw:0px}#side{top:auto;left:0;right:0;width:auto;height:44vh;flex-direction:row;flex-wrap:wrap;border-left:0;border-top:2px solid var(--line);overflow-y:auto}
- #mm{width:34vw;flex:none}#side>.col{flex:1;display:flex;flex-direction:column;gap:6px;min-width:50%}#grid{grid-template-columns:repeat(3,1fr)}#top{right:0;flex-wrap:wrap;padding:6px}#msgs{top:104px}.chip b{font-size:17px}#pw{width:100px}#goal{display:none}.card{padding:20px}.row label{width:84px}}
+html,body{overscroll-behavior:none}
+body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#top{padding-top:max(8px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left))}
+#side{padding-right:max(8px,env(safe-area-inset-right))}
+#grid,#tabs{touch-action:pan-x pan-y}
+#bfs{display:none}body.touch #bfs{display:block}
+#tbar{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:calc(var(--ph,0px) + 10px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:6px;z-index:6}
+body.touch #tbar{display:flex}body.placing #tbar{display:none}
+#tbar button{width:68px;height:42px;border-radius:7px;background:#1b1629e8;border:1px solid var(--line);font:700 12px 'Saira Condensed';letter-spacing:.02em;text-transform:uppercase}
+#tbar button.on{background:var(--amb);color:#1a1020;border-color:var(--amb)}
+#pbar{position:fixed;left:calc((100% - var(--sw))/2);transform:translateX(-50%);bottom:calc(var(--ph,0px) + 14px + env(safe-area-inset-bottom));display:none;gap:10px;z-index:7}
+#pbar.show{display:flex}
+#pbar button{min-width:120px;height:50px;border-radius:8px;font:700 17px 'Saira Condensed';letter-spacing:.06em;text-transform:uppercase;background:var(--pan2);border:1px solid var(--line)}
+#pbar button.ok{background:var(--ok);color:#06231a;border-color:var(--ok)}
+@media(max-height:520px),(max-width:760px){
+ #mm{position:fixed;right:calc(var(--sw) + 8px);top:62px;width:104px;height:104px;z-index:7;opacity:.92}
+ #side{gap:5px;padding:6px max(6px,env(safe-area-inset-right)) 6px 6px}
+ #tabs button{padding:8px 0;font-size:11px;letter-spacing:0}.it .rd{font-size:11px;letter-spacing:.02em}
+ .tbtn{width:44px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ :root{--sw:250px}
+ #grid{grid-template-columns:repeat(3,1fr)}.it{aspect-ratio:4/3.1}.it .n{font-size:10px}.it .c{font-size:11px}
+ #info{min-height:0;padding:5px 8px}#info p{display:none}
+ .chip{padding:3px 10px}.chip b{font-size:17px}
+ .card{padding:16px 20px}h1{font-size:44px}.sub{margin:4px 0 12px}.big{padding:8px 14px;font-size:17px}.scr{align-items:flex-start}
+}
+@media(max-height:520px) and (max-width:700px) and (orientation:landscape){:root{--sw:208px}}
+@media(max-width:760px) and (orientation:portrait){
+ :root{--sw:0px}
+ #side{top:auto;left:0;right:0;width:auto;height:auto;max-height:46vh;border-left:0;border-top:2px solid var(--line);padding-bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #0009}
+ #grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:none;grid-auto-columns:86px;overflow-x:auto;overflow-y:hidden;flex:none;height:136px;padding-bottom:2px}
+ .it{aspect-ratio:auto}
+ #info{min-height:0;padding:5px 8px}#info p{display:none}
+ #top{right:0;flex-wrap:wrap;padding:6px 8px;gap:6px}
+ .chip{padding:3px 7px}.chip b{font-size:16px}#pw{width:86px}#bfs{display:none!important}.tbtn{width:40px}
+ #goal{order:9;flex-basis:100%;flex-direction:row;align-items:center;gap:8px;padding:3px 10px}#goal small{display:none}#goal span{font-size:12px}#goalbar{flex:0 0 70px;margin:0}
+ #msgs{top:calc(env(safe-area-inset-top) + 100px);max-width:52vw}
+ #mm{top:calc(env(safe-area-inset-top) + 100px);width:92px;height:92px}
+ .card{padding:20px}.row label{width:84px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -88,7 +128,7 @@ h2{margin:0 0 10px;font:700 26px 'Saira Condensed';letter-spacing:.04em;text-tra
  <div class="chip" id="pw"><small>Strom <span id="pwt"></span></small><div id="pwbar"><div id="pwfill"></div></div></div>
  <div class="chip" id="goal"><small>Einsatzziel</small><span id="goalt"></span><div id="goalbar"><i></i></div></div>
  <div class="chip"><small>Zeit</small><b id="clk">0:00</b></div>
- <button class="tbtn" id="bsp" title="Spielgeschwindigkeit">1×</button><button class="tbtn" id="bmn" title="Menü (Esc)">☰</button>
+ <button class="tbtn" id="bfs" title="Vollbild">⛶</button><button class="tbtn" id="bsp" title="Spielgeschwindigkeit">1×</button><button class="tbtn" id="bmn" title="Menü (Esc)">☰</button>
 </div>
 <div id="msgs"></div>
 <div id="side" class="hide">
@@ -98,6 +138,8 @@ h2{margin:0 0 10px;font:700 26px 'Saira Condensed';letter-spacing:.04em;text-tra
  </div>
 </div>
 <div id="tip" class="hide"></div>
+<div id="tbar"><button data-tb="sel">Rahmen</button><button data-tb="atk">Angriff</button><button data-tb="stop">Stopp</button><button data-tb="all">Alle</button><button data-tb="home">Basis</button></div>
+<div id="pbar"><button class="ok" data-pb="ok">Bauen</button><button data-pb="no">Abbrechen</button></div>
 
 <div id="loading"><h1>Bernstein<em>front</em></h1><i><b></b></i></div>
 
