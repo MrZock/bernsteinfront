@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bernsteinfront</title>
+<meta name="claude:search" content="Bernsteinfront ist ein Echtzeit-Strategiespiel in 3D im Browser: Basis bauen, Bernstein ernten, Panzer und Fluggeräte produzieren und gegen Computergegner kämpfen. Es gibt fünf Einsätze und freie Gefechte. Dunkle Stahlkonsole mit Bernsteinakzenten, ähnlich klassischen Basisbau-Strategiespielen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4efe6;--dim:#a69cb8;--bg:#120f1c;--pan:#1b1629;--pan2:#261f39;--line:#40365c;--amb:#ffb02e;--amb2:#ff8a1f;--ok:#38d6a0;--bad:#ff4d6a;--pur:#7a45f5}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0714;color:var(--ink);font:500 14px/1.35 'Chakra Petch',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#gl,#ov{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{pointer-events:auto;cursor:default}
+button{font:inherit;color:inherit;cursor:pointer}
+.hide{display:none!important}
+#top{position:fixed;left:0;right:var(--sw);top:0;display:flex;gap:10px;align-items:stretch;padding:8px 10px;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+.chip{background:linear-gradient(#241d37,#191426);border:1px solid var(--line);border-radius:6px;padding:5px 12px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 2px 10px #0008}
+.chip small{font:600 10px 'Saira Condensed';color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.chip b{font:700 20px/1 'Saira Condensed';color:var(--amb);font-variant-numeric:tabular-nums}
+#pw{width:150px}#pwbar{height:8px;background:#0c0916;border-radius:4px;overflow:hidden;margin-top:4px;border:1px solid var(--line)}#pwfill{height:100%;background:var(--ok);width:50%}
+#goal{flex:1;justify-content:center;min-width:0}#goal span{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#goalbar{height:4px;background:#0c0916;border-radius:2px;margin-top:5px;overflow:hidden}#goalbar i{display:block;height:100%;background:var(--amb);width:0}
+.tbtn{width:40px;border-radius:6px;background:linear-gradient(#241d37,#191426);border:1px solid var(--line);font:700 15px 'Saira Condensed'}
+.tbtn:hover{border-color:var(--amb)}
+#msgs{position:fixed;left:14px;top:62px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:4;max-width:min(420px,60vw)}
+.msg{background:#120f1cd9;border-left:3px solid var(--amb);padding:5px 10px;border-radius:0 5px 5px 0;font-size:13px;animation:m .3s}
+.msg.bad{border-color:var(--bad)}.msg.ok{border-color:var(--ok)}
+@keyframes m{from{opacity:0;transform:translateX(-12px)}}
+#side{position:fixed;right:0;top:0;bottom:0;width:var(--sw);background:linear-gradient(90deg,#17121f,#1b1629);border-left:2px solid var(--line);display:flex;flex-direction:column;padding:8px;gap:7px;z-index:6;box-shadow:-8px 0 24px #0009}
+:root{--sw:236px}
+#mm{width:100%;height:auto;aspect-ratio:1;flex:none;border:2px solid var(--line);border-radius:6px;background:#2a2142;cursor:crosshair;image-rendering:pixelated;touch-action:none}
+#tabs{display:flex;gap:3px}
+#tabs button{flex:1;background:var(--pan);border:1px solid var(--line);border-radius:5px;padding:5px 0;font:600 11px 'Saira Condensed';letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+#tabs button.on{background:var(--amb);color:#1a1020;border-color:var(--amb)}
+#tabs button.dot::after{content:'';display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--ok);margin-left:4px;vertical-align:middle}
+#grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:2px}
+.it{position:relative;background:var(--pan);border:1px solid var(--line);border-radius:6px;overflow:hidden;aspect-ratio:4/3.3;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer}
+.it img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.it .n{position:relative;font:600 11px 'Saira Condensed';letter-spacing:.03em;padding:2px 5px 0;background:linear-gradient(#0000,#120f1ccc 40%)}
+.it .c{position:relative;font:700 12px 'Saira Condensed';color:var(--amb);padding:0 5px 2px;background:#120f1ccc}
+.it:hover{border-color:var(--amb)}
+.it.lock{opacity:.4;filter:grayscale(.8);cursor:not-allowed}.it.hold .c{color:var(--bad)}
+.it .pr{position:absolute;left:0;bottom:0;height:4px;background:var(--amb);pointer-events:none}
+.it .rd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#38d6a055;font:700 15px 'Saira Condensed';letter-spacing:.1em;animation:p 1s infinite alternate;pointer-events:none;color:#fff;text-shadow:0 1px 4px #000}
+@keyframes p{to{background:#38d6a02a}}
+.it .bd{position:absolute;right:4px;top:3px;background:var(--amb);color:#1a1020;border-radius:9px;font:700 11px 'Saira Condensed';padding:0 6px}
+#info{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-height:62px}
+#info .h{display:flex;justify-content:space-between;font:700 15px 'Saira Condensed';letter-spacing:.03em}
+#info .b{height:5px;background:#0c0916;border-radius:3px;margin:4px 0 6px;overflow:hidden}#info .b i{display:block;height:100%}
+#info .a{display:flex;gap:4px;flex-wrap:wrap}
+#info .a button,.btn{background:var(--pan2);border:1px solid var(--line);border-radius:5px;padding:4px 9px;font:600 12px 'Saira Condensed';letter-spacing:.05em;text-transform:uppercase}
+#info .a button:hover,.btn:hover{border-color:var(--amb)}#info .a button.on{background:var(--amb);color:#1a1020}
+#info p{margin:0;color:var(--dim);font-size:12px}
+#tip{position:fixed;z-index:20;background:#0f0b18f2;border:1px solid var(--amb);border-radius:6px;padding:8px 11px;max-width:250px;pointer-events:none;font-size:12.5px;box-shadow:0 6px 20px #000a}
+#tip b{font:700 16px 'Saira Condensed';color:var(--amb)}#tip i{display:block;color:var(--dim);font-style:normal;margin-top:3px}
+.scr{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 30% 40%,#1b1236cc,#0a0714ee);backdrop-filter:blur(2px);overflow:auto;touch-action:pan-y}
+.card{background:linear-gradient(#1f1930,#171223);border:1px solid var(--line);border-radius:10px;padding:26px 30px;width:min(560px,100%);box-shadow:0 20px 60px #000c;position:relative}
+h1{margin:0;font:700 clamp(38px,8vw,64px)/.95 'Saira Condensed';letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+h1 em{font-style:normal;color:var(--amb)}
+h2{margin:0 0 10px;font:700 26px 'Saira Condensed';letter-spacing:.04em;text-transform:uppercase}
+.sub{color:var(--dim);margin:6px 0 20px}
+.menu{display:grid;gap:8px}
+.big{display:block;width:100%;text-align:left;background:var(--pan2);border:1px solid var(--line);border-radius:7px;padding:12px 16px;font:700 19px 'Saira Condensed';letter-spacing:.06em;text-transform:uppercase;transition:.12s}
+.big:hover{background:var(--amb);color:#1a1020;border-color:var(--amb);transform:translateX(3px)}
+.big small{display:block;font:500 12px 'Chakra Petch';letter-spacing:0;text-transform:none;opacity:.75}
+.big.pri{background:var(--amb);color:#1a1020;border-color:var(--amb)}.big.pri:hover{background:#ffc45c}
+.big:disabled{opacity:.4;pointer-events:none}
+.row{display:flex;gap:8px;align-items:center;margin:0 0 10px}.row label{width:120px;color:var(--dim);font-size:13px}
+.seg{display:flex;flex:1;gap:3px}.seg button{flex:1;background:var(--pan);border:1px solid var(--line);border-radius:5px;padding:7px 4px;font:600 13px 'Saira Condensed';letter-spacing:.05em;text-transform:uppercase}.seg button.on{background:var(--amb);color:#1a1020;border-color:var(--amb)}
+.ms{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--pan);margin-bottom:6px;width:100%;text-align:left}
+.ms:hover:not(:disabled){border-color:var(--amb)}.ms:disabled{opacity:.4}.ms b{font:700 28px 'Saira Condensed';color:var(--amb);width:28px}.ms span{font:700 17px 'Saira Condensed';letter-spacing:.04em;text-transform:uppercase}.ms small{display:block;color:var(--dim);font:500 12px 'Chakra Petch'}.ms i{margin-left:auto;color:var(--ok);font-style:normal}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13px;color:var(--dim)}.keys b{color:var(--ink);font:600 13px 'Saira Condensed';letter-spacing:.04em}
+.x{position:absolute;right:12px;top:10px;background:none;border:0;font-size:22px;color:var(--dim)}
+#brief p{line-height:1.5;color:#d8d0e6}
+#loading{position:fixed;inset:0;z-index:40;background:#0a0714;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}#loading i{width:240px;height:4px;background:#241d37;border-radius:2px;overflow:hidden}#loading i b{display:block;height:100%;width:30%;background:var(--amb);animation:ld 1s infinite alternate ease-in-out}@keyframes ld{to{margin-left:70%}}
+@media(max-width:760px){:root{--sw:0px}#side{top:auto;left:0;right:0;width:auto;height:44vh;flex-direction:row;flex-wrap:wrap;border-left:0;border-top:2px solid var(--line);overflow-y:auto}
+ #mm{width:34vw;flex:none}#side>.col{flex:1;display:flex;flex-direction:column;gap:6px;min-width:50%}#grid{grid-template-columns:repeat(3,1fr)}#top{right:0;flex-wrap:wrap;padding:6px}#msgs{top:104px}.chip b{font-size:17px}#pw{width:100px}#goal{display:none}.card{padding:20px}.row label{width:84px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas>
+<div id="top" class="hide">
+ <div class="chip"><small>Bernstein</small><b id="mon">0</b></div>
+ <div class="chip" id="pw"><small>Strom <span id="pwt"></span></small><div id="pwbar"><div id="pwfill"></div></div></div>
+ <div class="chip" id="goal"><small>Einsatzziel</small><span id="goalt"></span><div id="goalbar"><i></i></div></div>
+ <div class="chip"><small>Zeit</small><b id="clk">0:00</b></div>
+ <button class="tbtn" id="bsp" title="Spielgeschwindigkeit">1×</button><button class="tbtn" id="bmn" title="Menü (Esc)">☰</button>
+</div>
+<div id="msgs"></div>
+<div id="side" class="hide">
+ <canvas id="mm" width="192" height="192"></canvas>
+ <div class="col" style="display:contents">
+  <div id="tabs"></div><div id="grid"></div><div id="info"></div>
+ </div>
+</div>
+<div id="tip" class="hide"></div>
+
+<div id="loading"><h1>Bernstein<em>front</em></h1><i><b></b></i></div>
+
+<div class="scr hide" id="s-main"><div class="card">
+ <h1>Bernstein<em>front</em></h1>
+ <p class="sub">Echtzeitstrategie auf dem Meeresboden. Ein Stammhaus, viel Salz und Nachbarn mit Absichten.</p>
+ <div class="menu">
+  <button class="big pri" data-go="miss">Einsätze<small>Fünf Aufträge, steigende Zumutung</small></button>
+  <button class="big" data-go="skirm">Gefecht<small>Freie Partie gegen bis zu drei Computergegner</small></button>
+  <button class="big" id="b-cont" data-go="cont">Fortsetzen<small>Letzten Spielstand laden</small></button>
+  <button class="big" data-go="help">Anleitung<small>Steuerung und Spielprinzip</small></button>
+ </div>
+</div></div>
+
+<div class="scr hide" id="s-miss"><div class="card"><button class="x" data-go="main">×</button><h2>Einsätze</h2><div id="mlist"></div></div></div>
+<div class="scr hide" id="s-brief"><div class="card" id="brief"><button class="x" data-go="miss">×</button><h2 id="bt"></h2><p id="bb"></p><p style="color:var(--amb)" id="bg"></p><div class="menu" style="margin-top:16px"><button class="big pri" id="bgo">Einsatz beginnen</button></div></div></div>
+
+<div class="scr hide" id="s-skirm"><div class="card"><button class="x" data-go="main">×</button><h2>Gefecht</h2>
+ <div class="row"><label>Karte</label><div class="seg" data-k="map"><button data-v="pfanne">Salzpfanne</button><button data-v="riff">Korallenriff</button><button data-v="see">Das Becken</button></div></div>
+ <div class="row"><label>Fraktion</label><div class="seg" data-k="fac"><button data-v="0">Küstenbund</button><button data-v="1">Rostgilde</button></div></div>
+ <div class="row"><label>Gegner</label><div class="seg" data-k="opp"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
+ <div class="row"><label>Schwierigkeit</label><div class="seg" data-k="dif"><button data-v="leicht">Leicht</button><button data-v="normal">Normal</button><button data-v="schwer">Schwer</button></div></div>
+ <div class="row"><label>Startkapital</label><div class="seg" data-k="mon"><button data-v="5000">5.000</button><button data-v="10000">10.000</button><button data-v="20000">20.000</button></div></div>
+ <p id="facd" style="color:var(--dim);font-size:13px;margin:0 0 14px"></p>
+ <div class="menu"><button class="big pri" id="sgo">Gefecht beginnen</button></div></div></div>
+
+<div class="scr hide" id="s-help"><div class="card"><button class="x" data-go="main">×</button><h2>Anleitung</h2>
+ <p class="sub" style="margin-top:0">Bauen Sie Windräder für Strom, eine Schmelze mit Sammlern für Geld, dann Kaserne, Werft und alles Weitere. Wer zuletzt noch ein Gebäude hat, gewinnt.</p>
+ <div class="keys"><b>Linksklick / Rahmen</b><span>Einheiten wählen</span><b>Rechtsklick</b><span>Bewegen, Angreifen, Sammelpunkt setzen</span><b>A + Klick</b><span>Angriffsmarsch: unterwegs alles bekämpfen</span><b>S</b><span>Stopp</span><b>Strg + 1…9 / 1…9</b><span>Gruppe belegen / wählen</span><b>E</b><span>Alle Kampfeinheiten wählen</span><b>H</b><span>Zum Stammhaus</span><b>W A S D / Pfeile / Rand</b><span>Karte verschieben (S ohne Auswahl)</span><b>Mausrad</b><span>Zoom</span><b>Leertaste / Esc</b><span>Pause / Menü</span><b>Karte rechts oben</b><span>Klick springt, Rechtsklick befiehlt</span></div>
+ <p style="color:var(--dim);font-size:13px;margin:16px 0 0">Gebäude brauchen Strom, sonst arbeiten sie langsam. Neue Gebäude müssen in der Nähe eigener stehen. Mechaniker übernehmen feindliche Gebäude. Ein Sammler verloren heißt: Geld verloren.</p></div></div>
+
+<div class="scr hide" id="s-pause"><div class="card"><h2>Pause</h2><div class="menu">
+ <button class="big pri" data-act="resume">Weiterspielen</button><button class="big" data-act="save">Speichern</button><button class="big" data-act="load">Laden</button>
+ <div class="row" style="margin:6px 0 0"><label>Grafik</label><div class="seg" data-k="q"><button data-v="0">Niedrig</button><button data-v="1">Mittel</button><button data-v="2">Hoch</button></div></div>
+ <div class="row"><label>Ton</label><div class="seg" data-k="snd"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+ <button class="big" data-act="quit">Einsatz abbrechen</button></div></div></div>
+
+<div class="scr hide" id="s-end"><div class="card"><h2 id="et"></h2><p id="eb" class="sub"></p><div class="keys" id="est" style="margin-bottom:18px"></div><div class="menu" id="eact"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/models.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
