@@ -120,7 +120,7 @@ body.touch #tbar{display:flex}body.placing #tbar{display:none}
  .card{padding:20px}.row label{width:84px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-body.xhair #ov,body.xhair #mm{cursor:crosshair}
+body.xhair #mm{cursor:crosshair}
 </style>
 </head>
 <body>
@@ -172,12 +172,13 @@ body.xhair #ov,body.xhair #mm{cursor:crosshair}
 
 <div class="scr hide" id="s-help"><div class="card"><button class="x" data-go="main">×</button><h2>Anleitung</h2>
  <p class="sub" style="margin-top:0">Bauen Sie Windräder für Strom, eine Schmelze mit Sammlern für Geld, dann Kaserne, Werft und alles Weitere. Wer zuletzt noch ein Gebäude hat, gewinnt.</p>
- <div class="keys"><b>Linksklick / Rahmen</b><span>Einheiten wählen</span><b>Rechtsklick</b><span>Bewegen, Angreifen, Sammelpunkt setzen</span><b>A + Klick</b><span>Angriffsmarsch: unterwegs alles bekämpfen</span><b>S</b><span>Stopp</span><b>Strg + 1…9 / 1…9</b><span>Gruppe belegen / wählen</span><b>E</b><span>Alle Kampfeinheiten wählen</span><b>F</b><span>Baufahrzeug entfalten</span><b>C</b><span>Fadenkreuz: Linksklick auf Boden oder Karte schickt die Auswahl los</span><b>H</b><span>Stellung halten</span><b>Esc</b><span>Auswahl aufheben</span><b>H</b><span>Zum Stammhaus</span><b>W A S D / Pfeile / Rand</b><span>Karte verschieben (S ohne Auswahl)</span><b>Mausrad</b><span>Zoom</span><b>Leertaste / Esc</b><span>Pause / Menü</span><b>Karte rechts oben</b><span>Klick springt, Rechtsklick befiehlt</span></div>
+ <div class="keys"><b>Linksklick / Rahmen</b><span>Einheiten wählen. Mit Auswahl: Boden = Bewegen, Gegner = Angreifen (klassisch)</span><b>Rechtsklick</b><span>Auswahl aufheben, Bauen abbrechen (klassisch). Bei Produktionsgebäuden: Sammelpunkt setzen</span><b>Strg + Klick</b><span>Angriff erzwingen (Angriffsmarsch auf den Boden)</span><b>Alt + Klick</b><span>Bewegung erzwingen</span><b>Umschalt + Klick</b><span>Zur Auswahl hinzufügen</span><b>Doppelklick</b><span>Alle Einheiten dieser Art im Bild wählen</span><b>A + Klick</b><span>Angriffsmarsch: unterwegs alles bekämpfen</span><b>S</b><span>Stopp</span><b>G</b><span>Stellung halten (Wache)</span><b>X</b><span>Einheiten verstreuen</span><b>N</b><span>Nächste Kampfeinheit wählen</span><b>Strg + 1…9 / 1…9</b><span>Gruppe belegen / wählen</span><b>E</b><span>Alle Kampfeinheiten wählen</span><b>F</b><span>Baufahrzeug entfalten</span><b>C</b><span>Klassische / moderne Steuerung umschalten</span><b>Esc</b><span>Auswahl aufheben</span><b>H</b><span>Zum Stammhaus</span><b>W A S D / Pfeile / Rand</b><span>Karte verschieben (S ohne Auswahl)</span><b>Mausrad</b><span>Zoom</span><b>P / Leertaste / Esc</b><span>Pause / Menü</span><b>Karte rechts oben</b><span>Mit Auswahl: Klick befiehlt, Ziehen scrollt. Ohne Auswahl: Klick springt</span></div>
  <p style="color:var(--dim);font-size:13px;margin:16px 0 0">Gebäude brauchen Strom, sonst arbeiten sie langsam. Neue Gebäude müssen in der Nähe eigener stehen. Die Übersichtskarte braucht einen Lotsenturm und vollen Strom. Ein Primärgebäude bestimmt, wo neue Einheiten erscheinen. Fahrzeuge überrollen feindliche Fußtruppen. Mechaniker übernehmen feindliche Gebäude. Ein Sammler verloren heißt: Geld verloren.</p></div></div>
 
 <div class="scr hide" id="s-pause"><div class="card"><h2>Pause</h2><div class="menu">
  <button class="big pri" data-act="resume">Weiterspielen</button><button class="big" data-act="save">Speichern</button><button class="big" data-act="load">Laden</button>
  <div class="row" style="margin:6px 0 0"><label>Grafik</label><div class="seg" data-k="q"><button data-v="0">Niedrig</button><button data-v="1">Mittel</button><button data-v="2">Hoch</button></div></div>
+ <div class="row"><label>Steuerung</label><div class="seg" data-k="ctl"><button data-v="1">Klassisch</button><button data-v="0">Modern</button></div></div>
  <div class="row"><label>Ton</label><div class="seg" data-k="snd"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
  <button class="big" data-act="quit">Einsatz abbrechen</button></div></div></div>
 
