@@ -1,7 +1,7 @@
 'use strict';
 /* Bernsteinfront – Spiellogik. Kennt weder Grafik noch Oberfläche und läuft deshalb auch ohne Browser.
    Maßeinheit: 1 = eine Kachel. S ist der gesamte Spielzustand. */
-const N = 96, TPS = 20, DT = 1 / TPS, BIG = 1e9;
+let N = 96, STARTS = []; const TPS = 20, DT = 1 / TPS, BIG = 1e9;
 
 /* ---------- Einheiten und Gebäude ----------
    c Kosten, t Bauzeit (s), hp, ar Panzerung, need Voraussetzungen, tab Reiter
@@ -66,6 +66,9 @@ const FAC = [
   {n:'Rostgilde', d:'Fahrzeuge halten 12 % mehr aus. Eigene Einheit: Kugelfisch.'},
 ];
 
+const UPG = {dmg: {n: 'Härtere Munition', d: '+10 % Schaden je Stufe'}, arm: {n: 'Verstärkte Panzerung', d: '-8 % erlittener Schaden je Stufe'}, spd: {n: 'Leichtlauf-Antrieb', d: '+6 % Tempo je Stufe'}};
+const upl = (o, k) => (S.P[o] && S.P[o].up ? S.P[o].up[k] : 0) || 0, upCost = (p, k) => 1200 + 1100 * ((p.up && p.up[k]) || 0);
+function research(p, k) { if (!UPG[k] || !S.blds.some(b => b.o === p.i && b.k === 'lab')) return false; p.up = p.up || {arm: 0, dmg: 0, spd: 0}; const lv = p.up[k] || 0, c = upCost(p, k); if (lv >= 3 || p.money < c) return false; p.money -= c; p.up[k] = lv + 1; ev({t: 'rank', x: S.blds.find(b => b.o === p.i && b.k === 'lab').x, y: S.blds.find(b => b.o === p.i && b.k === 'lab').y, o: p.i}); return true; }
 /* ---------- Hilfen ---------- */
 let S = null;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -78,9 +81,10 @@ const ev = e => { if (S.ev.length < 600) S.ev.push(e); };
 const def = e => DEF[e.k];
 
 /* ---------- Karte (vierfach drehsymmetrisch, also fair) ---------- */
-const STARTS = [[18, 18], [77, 18], [77, 77], [18, 77]].map(p => [p[0] + .5, p[1] + .5]);
+function setSize(n) { N = n; const a = Math.round(18 * n / 96), b = n - 1 - a; STARTS = [[a, a], [b, a], [b, b], [a, b]].map(p => [p[0] + .5, p[1] + .5]); }
+setSize(96);
 function genMap(kind, seed) {
-  const R = mulberry(seed), T = new Uint8Array(N * N), amb = new Float32Array(N * N), keep = new Uint8Array(N * N);
+  const K = N / 96, R = mulberry(seed), T = new Uint8Array(N * N), amb = new Float32Array(N * N), keep = new Uint8Array(N * N);
   const perm = Array.from({length: 4096}, R), M = N - 1;
   const g = (x, y) => perm[(x & 63) + (y & 63) * 64];
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
@@ -94,26 +98,27 @@ function genMap(kind, seed) {
   const q = (a, f) => Array.from(a).sort((x, y) => y - x)[Math.floor(f * N * N)];
   const qa = q(A, cfg[0]), qb = q(B, cfg[1]);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x, dc = Math.hypot(x - 47.5, y - 47.5);
+    const i = y * N + x, dc = Math.hypot(x - M / 2, y - M / 2);
     if (A[i] > qa) T[i] = 1; else if (B[i] > qb) T[i] = 2;
-    if (cfg[2] && dc < cfg[2] + (A[i] - .5) * 14) T[i] = 2;
+    if (cfg[2] && dc < (cfg[2] + (A[i] - .5) * 14) * K) T[i] = 2;
   }
   const clear = (cx, cy, r) => rot(cx, cy).forEach(([a, b]) => { for (let y = Math.floor(b - r); y <= b + r; y++) for (let x = Math.floor(a - r); x <= a + r; x++)
     if (inMap(x, y) && Math.hypot(x - a, y - b) <= r) { T[y * N + x] = 0; keep[y * N + x] = 1; } });
   const road = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), w = R() * 6; for (let i = 0; i <= L; i++) { const t = i / L, o = Math.sin(t * Math.PI) * Math.sin(t * 5 + w) * 3;
     clear(x0 + (x1 - x0) * t - (y1 - y0) / L * o, y0 + (y1 - y0) * t + (x1 - x0) / L * o, 2.6); } };
-  clear(18, 18, 12);
-  const F = [[29, 13, 3.7, 620], [12, 30, 3.3, 560], [47, 9, 3.4, 640], [35, 36, 3, 700]];
+  const a0 = Math.round(18 * K); clear(a0, a0, 12 * Math.sqrt(K));
+  const F = [[29, 13, 3.7, 620], [12, 30, 3.3, 560], [47, 9, 3.4, 640], [35, 36, 3, 700]].map(f => [f[0] * K, f[1] * K, f[2], f[3]]);
+  if (K > 1.2) F.push([M / 2 - 10 * K, M / 2 - 10 * K, 4.2, 900], [M / 2, 22 * K, 3.6, 760]);
   F.forEach(f => clear(f[0], f[1], f[2] + 2.2));
-  road(18, 18, 47, 9); road(47, 9, 77, 18); road(18, 18, 35, 36);
-  if (!cfg[2]) road(35, 36, 60, 35); else road(35, 36, 47, 24), road(47, 24, 60, 35);
+  road(a0, a0, 47 * K, 9 * K); road(47 * K, 9 * K, 77 * K, 18 * K); road(a0, a0, 35 * K, 36 * K);
+  if (!cfg[2]) road(35 * K, 36 * K, 60 * K, 35 * K); else road(35 * K, 36 * K, 47 * K, 24 * K), road(47 * K, 24 * K, 60 * K, 35 * K);
   for (let i = 0; i < N; i++) T[i] = T[i * N] = T[i * N + N - 1] = T[(N - 1) * N + i] = 1;
   F.forEach(f => rot(f[0], f[1]).forEach(([a, b]) => { for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { const d = Math.hypot(x - a, y - b);
     if (d < f[2] && !T[y * N + x]) amb[y * N + x] = Math.round(f[3] * (1 - d / f[2] * .6)); } }));
   /* Schiffswracks */
   const props = [];
-  for (let tries = 0; tries < 400 && props.length < 12; tries++) {
-    const x = 6 + (R() * 38 | 0), y = 6 + (R() * 38 | 0), L = 5 + (R() * 3 | 0);
+  for (let tries = 0; tries < 400 * K * K && props.length < Math.round(12 * K * K); tries++) {
+    const x = 6 + (R() * 38 * K | 0), y = 6 + (R() * 38 * K | 0), L = 5 + (R() * 3 | 0);
     let ok = true; for (let i = -1; i <= L; i++) for (let j = -1; j < 3; j++) { const c = (y + j) * N + x + i; if (T[c] || keep[c]) ok = false; }
     if (!ok || props.some(p => Math.hypot(p.x - x, p.y - y) < 12)) continue;
     const base = R() < .5 ? 0 : Math.PI;
@@ -121,7 +126,7 @@ function genMap(kind, seed) {
     for (let i = 0; i < L; i++) for (let j = 0; j < 2; j++) rot(x + i, y + j).forEach(([a, b]) => T[b * N + a] = 3);
   }
   /* Erreichbarkeit */
-  const reg = new Uint8Array(N * N), st = [18 * N + 18]; reg[st[0]] = 1;
+  const reg = new Uint8Array(N * N), st = [a0 * N + a0]; reg[st[0]] = 1;
   while (st.length) { const c = st.pop(); for (const d of [1, -1, N, -N]) if (!reg[c + d] && !T[c + d]) { reg[c + d] = 1; st.push(c + d); } }
   return {T, amb, props, reg, keep};
 }
@@ -157,19 +162,19 @@ function snap(x, y) { const cx = clamp(x | 0, 1, N - 2), cy = clamp(y | 0, 1, N 
 
 /* ---------- Partie anlegen ---------- */
 function newGame(cfg) {
-  const m = genMap(cfg.map, cfg.seed);
+  setSize(cfg.size || 96); const m = genMap(cfg.map, cfg.seed);
   S = {cfg, t: 0, tick: 0, id: 1, rs: (cfg.seed * 7919 + 13) >>> 0, E: new Map(), units: [], blds: [], shots: [], strikes: [], crates: [], ev: [], over: 0,
     T: m.T, amb: m.amb, amax: m.amb.slice(), props: m.props, reg: m.reg, keep: m.keep, blk: new Uint8Array(N * N), pen: new Uint8Array(N * N), occ: new Int32Array(N * N),
     vis: new Uint8Array(N * N), exp: new Uint8Array(N * N), human: cfg.human ?? 0, ambDirty: true};
   for (let i = 0; i < N * N; i++) S.blk[i] = S.T[i] ? 1 : 0;
-  S.P = cfg.players.map((p, i) => ({i, fac: p.fac, pal: p.pal ?? i, n: p.n || FAC[p.fac].n, ai: p.ai || null, st: p.st, money: p.money ?? cfg.money ?? 6000, got: 0, kills: 0, lost: 0, built: 0,
+  S.P = cfg.players.map((p, i) => ({up: {arm: 0, dmg: 0, spd: 0}, i, fac: p.fac, pal: p.pal ?? i, n: p.n || FAC[p.fac].n, ai: p.ai || null, st: p.st, money: p.money ?? cfg.money ?? 6000, got: 0, kills: 0, lost: 0, built: 0,
     q: {bau: [], wehr: [], inf: [], veh: [], luft: []}, pp: 0, pu: 0, pf: 1, has: {}, dead: false, A: p.ai ? {size: DIFF[p.ai].size, next: DIFF[p.ai].first * (p.delay || 1), alarm: null} : null}));
   S.ambl = []; for (let c = 0; c < N * N; c++) if (S.amb[c] > 0) S.ambl.push([c % N + .5, (c / N | 0) + .5]);
   touchMap();
   S.P.forEach((p, i) => { const [x, y] = STARTS[p.st], c = cfg.players[i];
     if (cfg.mcv) addU('baufz', i, x, y, Math.PI / 2); else addB('hq', i, (x | 0) - 1, (y | 0) - 1);
     (c.base || []).forEach(k => { const s = aiSpot(p, k); if (s) { const b = addB(k, i, s[0], s[1]); if (k === 'smelt') spawn('samm', i, b); if (k === 'sun') b.ch = c.ch || 0; } });
-    const sx = x < 48 ? 1 : -1, sy = y < 48 ? 1 : -1;
+    const sx = x < N / 2 ? 1 : -1, sy = y < N / 2 ? 1 : -1;
     (c.army || ['guard', 'guard', 'guard', 'barsch']).forEach((k, j) => { const s = snap(x + sx * (4 + j % 6), y + sy * (4 + (j / 6 | 0))); addU(k, i, s[0], s[1], Math.atan2(sy, sx)); }); });
   tally(); see(); return S;
 }
@@ -262,7 +267,7 @@ function acquire(u, R) { const D = DEF[u.k], W = D.w; let best = null, bs = BIG;
     let s = d - MULT[W.cls][T.ar] * 3.5 + (t.hp / t.mx) * 1.2; if (T.b) s += T.w ? 0 : 7; else if (!T.w) s += 2; if (T.wall) s += 12; if (s < bs) { bs = s; best = t; } };
   around(u.x, u.y, R + 1, test); if (!best || !DEF[best.k].w) for (const b of S.blds) if (Math.abs(b.x - u.x) < R + 3 && Math.abs(b.y - u.y) < R + 3) test(b);
   return best; }
-function damage(t, d, cls, src) { if (!S.E.has(t.id)) return; const D = DEF[t.k]; t.hp -= d * MULT[cls][D.ar]; const was = t.hit; t.hit = S.t; t.by = src ? src.id : 0;
+function damage(t, d, cls, src) { if (!S.E.has(t.id)) return; const D = DEF[t.k]; t.hp -= d * MULT[cls][D.ar] * (1 - .08 * upl(t.o, 'arm')); const was = t.hit; t.hit = S.t; t.by = src ? src.id : 0;
   const p = S.P[t.o]; if (p.A && src && (t.b || D.harv)) p.A.alarm = {x: t.x, y: t.y, t: S.t};
   if (t.o === S.human && src && S.t - was > 6) ev({t: 'alarm', x: t.x, y: t.y, b: t.b, h: D.harv});
   if (t.hp <= 0) killE(t, src);
@@ -271,7 +276,7 @@ function blast(x, y, r, d, cls, src, o, air) { const L = [];
   around(x, y, r + 1, u => { if (u.o !== o && !!DEF[u.k].air === !!air) { const q = Math.hypot(u.x - x, u.y - y) - DEF[u.k].r; if (q < r) L.push([u, q]); } });
   if (!air) for (const b of S.blds) if (b.o !== o) { const q = distTo({x, y}, b); if (q < r) L.push([b, q]); }
   for (const [e, q] of L) damage(e, d * (1 - .6 * Math.max(0, q) / r), cls, src); }
-function fire(u, t) { const W = DEF[u.k].w, rk = 1 + .18 * u.rk, d = W.d * rk; u.cd = W.cd * (.94 + rnd() * .12);
+function fire(u, t) { const W = DEF[u.k].w, rk = 1 + .18 * u.rk, d = W.d * rk * (1 + .1 * upl(u.o, 'dmg')); u.cd = W.cd * (.94 + rnd() * .12);
   const an = Math.atan2(t.y - u.y, t.x - u.x), e = {t: 'fire', id: u.id, k: u.k, pr: W.pr, x: u.x, y: u.y, tx: t.x, ty: t.y, a: an, z: DEF[u.k].air ? 2.4 : 0, tz: DEF[t.k].air ? 2.4 : t.b ? .5 : .25};
   ev(e);
   if (W.pr === 'mg' || W.pr === 'beam') damage(t, d, W.cls, u);
@@ -291,7 +296,7 @@ function go(u, gx, gy, b, sp) { const D = DEF[u.k]; let tx = gx, ty = gy;
           if (bx < 0) break; if (i && !lane(u.x, u.y, bx + .5, by + .5)) break; x = bx; y = by; got = true; u.wx = x + .5; u.wy = y + .5; if (bv === 0) break; }
         if (!got && f[c] >= BIG) { const s = snap(u.x, u.y); u.wx = s[0]; u.wy = s[1]; } } }
     tx = u.wx; ty = u.wy; }
-  const dx = tx - u.x, dy = ty - u.y, L = Math.hypot(dx, dy); if (L < .02) return; let v = D.sp * (sp || 1) * DT; const an = Math.atan2(dy, dx);
+  const dx = tx - u.x, dy = ty - u.y, L = Math.hypot(dx, dy); if (L < .02) return; let v = D.sp * (sp || 1) * DT * (1 + .06 * upl(u.o, 'spd')); const an = Math.atan2(dy, dx);
   if (D.ar === 'inf') { u.a += clamp(adiff(u.a, an), -.6, .6); v = Math.min(v, L); shift(u, dx / L * v, dy / L * v); }
   else { const df = adiff(u.a, an); u.a += clamp(df, -D.tr * DT, D.tr * DT); v *= Math.max(0, Math.cos(df)) ** 1.5; v = Math.min(v, L); if (D.air) shift(u, dx / L * v, dy / L * v); else shift(u, Math.cos(u.a) * v, Math.sin(u.a) * v); }
   u.mv = 1; }
@@ -311,13 +316,13 @@ function stepUnit(u) { const D = DEF[u.k], W = D.w; u.px = u.x; u.py = u.y; u.pa
   const scan = (S.tick + u.id) % 8 === 0;
   if (W) {
     if (o.t === 'atk') { if (!tg) { u.od = o = {t: 'idle'}; u.ax = u.x; u.ay = u.y; } }
-    else if (scan && !D.boom && (!tg || !tg.b === false || distTo(u, tg) > W.r)) { const R = o.t === 'move' ? W.r : o.t === 'amove' ? Math.max(W.r, D.sight) + 1 : Math.max(W.r, Math.min(D.sight, W.r + 2)); const n = acquire(u, R); if (n) { u.tgt = n.id; tg = n; } }
+    else if (scan && !D.boom && (!tg || !tg.b === false || distTo(u, tg) > W.r)) { const R = o.t === 'move' ? W.r : o.t === 'amove' ? Math.max(W.r, D.sight) + 1 : u.hold ? W.r : Math.max(W.r, Math.min(D.sight, W.r + 2)); const n = acquire(u, R); if (n) { u.tgt = n.id; tg = n; } }
     else if (scan && D.boom && !tg && o.t !== 'move') { const n = acquire(u, 5); if (n) { u.tgt = n.id; tg = n; } }
     if (tg && o.t !== 'atk' && !visible(tg) && u.o === S.human) { u.tgt = 0; tg = null; } }
   let aim = null, mvg = false;
   if (tg && W) { const d = distTo(u, tg), inR = d <= W.r && !(W.min && d < W.min);
     if (o.t === 'move') { if (inR && D.tur) aim = tg; else u.tgt = 0; }
-    else { const leash = o.t === 'idle' && Math.hypot(u.x - u.ax, u.y - u.ay) > 8;
+    else { const leash = o.t === 'idle' && (u.hold ? !inR : Math.hypot(u.x - u.ax, u.y - u.ay) > 8);
       if (inR) aim = tg; else if (leash) { u.tgt = 0; } else if (W.min && d < W.min) { if (o.t !== 'atk') u.tgt = 0; const an = Math.atan2(u.y - tg.y, u.x - tg.x); go(u, clamp(u.x + Math.cos(an) * 2, 1, N - 1), clamp(u.y + Math.sin(an) * 2, 1, N - 1)); mvg = true; }
       else { go(u, tg.x, tg.y, tg.b ? tg : null); mvg = true; } } }
   if (!mvg && !(aim && o.t !== 'move')) {
@@ -361,8 +366,8 @@ function stepP(p) { if (p.dead) return; const rate = p.ai ? DIFF[p.ai].rate : 1;
 function release(p, q, it) { const D = DEF[it.k]; let b = null; for (const e of S.blds) if (e.o === p.i && e.k === D.at && (!b || e.prim)) b = e; if (!b) return; q.shift(); spawn(it.k, p.i, b); p.built++; ev({t: 'unit', o: p.i, k: it.k}); }
 
 /* ---------- Computergegner ---------- */
-function aiSpot(p, k) { const D = DEF[k], hq = S.blds.find(b => b.o === p.i && b.k === 'hq') || S.blds.find(b => b.o === p.i); if (!hq) return null; const mid = 47.5, dx = mid - hq.x, dy = mid - hq.y, L = Math.hypot(dx, dy) || 1; let best = null, bs = BIG;
-  for (let y = 2; y < N - 5; y++) for (let x = 2; x < N - 5; x++) { const cx = x + D.w_ / 2, cy = y + D.h_ / 2, d = Math.hypot(cx - hq.x, cy - hq.y); if (d > 17) continue; let ok = true;
+function aiSpot(p, k) { const D = DEF[k], hq = S.blds.find(b => b.o === p.i && b.k === 'hq') || S.blds.find(b => b.o === p.i); if (!hq) return null; const mid = (N - 1) / 2, rad = 17 + (N - 96) / 6, dx = mid - hq.x, dy = mid - hq.y, L = Math.hypot(dx, dy) || 1; let best = null, bs = BIG;
+  for (let y = 2; y < N - 5; y++) for (let x = 2; x < N - 5; x++) { const cx = x + D.w_ / 2, cy = y + D.h_ / 2, d = Math.hypot(cx - hq.x, cy - hq.y); if (d > rad) continue; let ok = true;
     for (let j = -1; j <= D.h_ && ok; j++) for (let i = -1; i <= D.w_; i++) { const c = (y + j) * N + x + i; if (S.blk[c] || (S.amb[c] > 0 && i >= 0 && j >= 0 && i < D.w_ && j < D.h_)) { ok = false; break; } }
     if (!ok) continue; if (S.occ[(y + D.h_ + 1) * N + x + 1]) continue;
     let s = d + rnd() * 2; const front = ((cx - hq.x) * dx + (cy - hq.y) * dy) / L;
@@ -380,6 +385,7 @@ function aiThink(p) { const A = p.A, X = DIFF[p.ai], mine = S.units.filter(u => 
   const harv = mine.length - army.length, wantH = Math.min(6, count(p, 'smelt') * 2); if (!p.q.veh.length) { if (harv < wantH && avail(p, 'samm')) enqueue(p, 'samm'); else if (army.length < X.cap && p.money > 700) { const o = [['barsch', 5], ['hecht', S.t < 400 ? 2 : .5], ['igel', 2], ['krabbe', 1.6], ['kugel', 1], ['walross', 3], ['narwal', 2.4]].filter(e => avail(p, e[0])); let r = rnd() * o.reduce((s, e) => s + e[1], 0); for (const e of o) if ((r -= e[1]) <= 0) { enqueue(p, e[0]); break; } } }
   if (!p.q.inf.length && army.length < X.cap && p.money > 250 && (S.t < 300 || p.money > 900)) enqueue(p, rnd() < .6 ? 'guard' : 'harp');
   if (!p.q.luft.length && army.length < X.cap && p.money > 1500 && avail(p, 'rochen') && mine.filter(u => u.k === 'rochen').length < 5) enqueue(p, 'rochen');
+  if (count(p, 'lab')) for (const k of ['dmg', 'arm', 'spd']) if (p.money > upCost(p, k) + 900 && research(p, k)) break;
   for (const b of S.blds) if (b.o === p.i) { if (b.hp < b.mx * .7 && p.money > 600) b.rep = true; if (b.k === 'sun' && b.ch >= 300) { let bt = null, bv = 0; for (const e of S.blds) if (e.o !== p.i && !DEF[e.k].wall) { let v = 0; for (const f of S.blds) if (f.o === e.o && Math.hypot(f.x - e.x, f.y - e.y) < 3.5) v += DEF[f.k].c; if (e.o === S.human) v *= 1.5; if (v > bv) { bv = v; bt = e; } } if (bt) fireSun(b, bt.x, bt.y); } }
   const hq = S.blds.find(b => b.o === p.i); if (!hq || S.cfg.demo) return; const home = army.filter(u => !u.wave);
   if (A.alarm && S.t - A.alarm.t < 5) { const a = A.alarm; if (Math.hypot(a.x - hq.x, a.y - hq.y) < 28) { const D = home.filter(u => u.od.t === 'idle' && !u.tgt || u.od.t === 'move'); if (D.length) order(D, {t: 'amove', x: a.x, y: a.y}); } }
@@ -394,7 +400,7 @@ function step() { if (S.over) return; S.tick++; S.t += DT; rehash();
   for (let i = S.strikes.length - 1; i >= 0; i--) { const k = S.strikes[i]; k.t += DT; if (k.t > 1.5 && S.tick % 5 === 0) blast(k.x, k.y, 3.6, 95, 'he', S.E.get(k.src) || null, k.o); if (k.t > 5.5) S.strikes.splice(i, 1); }
   if (S.tick % 5 === 0) see(); if (S.tick % 10 === 0) tally();
   if (S.tick % 20 === 0) { S.ambl = []; for (let c = 0; c < N * N; c++) { if (S.amb[c] > 0) { S.ambl.push([c % N + .5, (c / N | 0) + .5]); } if (S.amax[c] && !S.occ[c] && S.amb[c] < S.amax[c]) S.amb[c] += .25; } if (S.tick % 200 === 0) S.ambDirty = true;
-    if (S.tick % 1200 === 0 && S.crates.length < 4 && !S.cfg.demo) { const s = snap(8 + rnd() * 80, 8 + rnd() * 80); S.crates.push({id: S.id++, x: s[0], y: s[1]}); } }
+    if (S.tick % 1200 === 0 && S.crates.length < (N > 120 ? 7 : 4) && !S.cfg.demo) { const s = snap(8 + rnd() * (N - 16), 8 + rnd() * (N - 16)); S.crates.push({id: S.id++, x: s[0], y: s[1]}); } }
   for (let i = S.crates.length - 1; i >= 0; i--) { const c = S.crates[i]; let h = null; around(c.x, c.y, 1, u => { if (Math.hypot(u.x - c.x, u.y - c.y) < .8 && !DEF[u.k].air) h = u; }); if (h) { S.P[h.o].money += 600; S.crates.splice(i, 1); ev({t: 'crate', x: c.x, y: c.y, o: h.o}); } }
   for (const p of S.P) if (p.ai && !p.dead && S.tick % 20 === p.i * 5) aiThink(p);
   if (S.tick % 20 === 3) judge(); }

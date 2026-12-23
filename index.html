@@ -120,6 +120,7 @@ body.touch #tbar{display:flex}body.placing #tbar{display:none}
  .card{padding:20px}.row label{width:84px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.xhair #ov,body.xhair #mm{cursor:crosshair}
 </style>
 </head>
 <body>
@@ -164,13 +165,14 @@ body.touch #tbar{display:flex}body.placing #tbar{display:none}
  <div class="row"><label>Gegner</label><div class="seg" data-k="opp"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
  <div class="row"><label>Schwierigkeit</label><div class="seg" data-k="dif"><button data-v="leicht">Leicht</button><button data-v="normal">Normal</button><button data-v="schwer">Schwer</button></div></div>
  <div class="row"><label>Startkapital</label><div class="seg" data-k="mon"><button data-v="5000">5.000</button><button data-v="10000">10.000</button><button data-v="20000">20.000</button></div></div>
+ <div class="row"><label>Kartengröße</label><div class="seg" data-k="size"><button data-v="96">Klein</button><button data-v="144">Groß</button><button data-v="192">Riesig</button></div></div>
  <div class="row"><label>Start</label><div class="seg" data-k="start"><button data-v="hq">Stammhaus</button><button data-v="mcv">Baufahrzeug</button></div></div>
  <p id="facd" style="color:var(--dim);font-size:13px;margin:0 0 14px"></p>
  <div class="menu"><button class="big pri" id="sgo">Gefecht beginnen</button></div></div></div>
 
 <div class="scr hide" id="s-help"><div class="card"><button class="x" data-go="main">×</button><h2>Anleitung</h2>
  <p class="sub" style="margin-top:0">Bauen Sie Windräder für Strom, eine Schmelze mit Sammlern für Geld, dann Kaserne, Werft und alles Weitere. Wer zuletzt noch ein Gebäude hat, gewinnt.</p>
- <div class="keys"><b>Linksklick / Rahmen</b><span>Einheiten wählen</span><b>Rechtsklick</b><span>Bewegen, Angreifen, Sammelpunkt setzen</span><b>A + Klick</b><span>Angriffsmarsch: unterwegs alles bekämpfen</span><b>S</b><span>Stopp</span><b>Strg + 1…9 / 1…9</b><span>Gruppe belegen / wählen</span><b>E</b><span>Alle Kampfeinheiten wählen</span><b>F</b><span>Baufahrzeug entfalten</span><b>H</b><span>Zum Stammhaus</span><b>W A S D / Pfeile / Rand</b><span>Karte verschieben (S ohne Auswahl)</span><b>Mausrad</b><span>Zoom</span><b>Leertaste / Esc</b><span>Pause / Menü</span><b>Karte rechts oben</b><span>Klick springt, Rechtsklick befiehlt</span></div>
+ <div class="keys"><b>Linksklick / Rahmen</b><span>Einheiten wählen</span><b>Rechtsklick</b><span>Bewegen, Angreifen, Sammelpunkt setzen</span><b>A + Klick</b><span>Angriffsmarsch: unterwegs alles bekämpfen</span><b>S</b><span>Stopp</span><b>Strg + 1…9 / 1…9</b><span>Gruppe belegen / wählen</span><b>E</b><span>Alle Kampfeinheiten wählen</span><b>F</b><span>Baufahrzeug entfalten</span><b>C</b><span>Fadenkreuz: Linksklick auf Boden oder Karte schickt die Auswahl los</span><b>H</b><span>Stellung halten</span><b>Esc</b><span>Auswahl aufheben</span><b>H</b><span>Zum Stammhaus</span><b>W A S D / Pfeile / Rand</b><span>Karte verschieben (S ohne Auswahl)</span><b>Mausrad</b><span>Zoom</span><b>Leertaste / Esc</b><span>Pause / Menü</span><b>Karte rechts oben</b><span>Klick springt, Rechtsklick befiehlt</span></div>
  <p style="color:var(--dim);font-size:13px;margin:16px 0 0">Gebäude brauchen Strom, sonst arbeiten sie langsam. Neue Gebäude müssen in der Nähe eigener stehen. Die Übersichtskarte braucht einen Lotsenturm und vollen Strom. Ein Primärgebäude bestimmt, wo neue Einheiten erscheinen. Fahrzeuge überrollen feindliche Fußtruppen. Mechaniker übernehmen feindliche Gebäude. Ein Sammler verloren heißt: Geld verloren.</p></div></div>
 
 <div class="scr hide" id="s-pause"><div class="card"><h2>Pause</h2><div class="menu">
