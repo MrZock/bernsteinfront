@@ -154,6 +154,72 @@ body.touch #tbar{display:flex}body.placing #tbar{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body.xhair #mm{cursor:crosshair}
+
+/* ===== Dev C: Alarm, Hinweise, Schlange, Gruppen, Einstellungen, Statistik ===== */
+:root{--fs:1}
+body.fs0{--fs:.9}body.fs2{--fs:1.15}body.fs3{--fs:1.3}
+body.hc{--line:#8a7cb0;--dim:#cfc6e0;--pan:#0f0b18;--pan2:#1c1530}body.hc .msg,body.hc .chip small{text-shadow:0 1px 2px #000}
+body.cb{--ok:#4cc3ff;--bad:#ff8a1f}
+body.rm *{animation:none!important;transition:none!important}
+:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.it .n{font-size:calc(12px*var(--fs))}.it .c{font-size:calc(13px*var(--fs))}#tabs button{font-size:calc(11px*min(var(--fs),1.08))}
+#info p{font-size:calc(13px*var(--fs))}#info .a button,.btn{font-size:calc(12.5px*var(--fs))}.chip small{font-size:calc(11px*var(--fs))}.msg{font-size:calc(13px*var(--fs))}.keys{font-size:calc(13px*var(--fs))}
+#alerts{position:fixed;left:calc((100% - var(--sw))/2);top:calc(env(safe-area-inset-top) + 86px);transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:9;align-items:center;pointer-events:none;max-width:min(430px,calc(100vw - var(--sw) - 20px))}
+.alert{pointer-events:auto;cursor:pointer;display:flex;gap:10px;align-items:center;background:#2a0f1aee;border:1px solid var(--bad);border-left:5px solid var(--bad);border-radius:6px;padding:7px 14px;font:700 calc(15px*var(--fs)) 'Saira Condensed';letter-spacing:.05em;text-transform:uppercase;color:#fff;box-shadow:0 0 18px #ff4d6a55;animation:al .35s,alp 1s .35s 3}
+.alert small{font:500 calc(12px*var(--fs)) 'Chakra Petch';text-transform:none;color:#ffc2cc;letter-spacing:0}.alert em{font-style:normal;color:var(--amb)}
+.alert.hi{border-color:var(--amb);background:#2a1d0aee;box-shadow:0 0 18px #ffb02e44}.alert.hi small{color:#ffe0a8}
+.alert.ok{border-color:var(--ok);background:#0a2a1eee;box-shadow:0 0 18px #38d6a044}.alert.ok small{color:#b8f5e0}
+@keyframes al{from{opacity:0;transform:translateY(-10px)}}@keyframes alp{50%{box-shadow:0 0 28px #ff4d6acc}}
+#vox{width:max-content;position:fixed;left:calc((100% - var(--sw))/2);top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:8;font:700 calc(13px*var(--fs)) 'Saira Condensed';letter-spacing:.14em;text-transform:uppercase;color:var(--amb);background:#0f0b18d0;border:1px solid var(--line);border-radius:3px;padding:3px 12px;pointer-events:none;white-space:nowrap}
+#mm.alarm{box-shadow:0 0 0 2px var(--bad),0 0 18px #ff4d6a99;animation:alp 1s 3}
+#pw.warn{border-color:var(--bad);animation:alp 1s infinite}
+#hint{width:max-content;position:fixed;left:calc((100% - var(--sw))/2);bottom:calc(var(--ph,0px) + 70px);transform:translateX(-50%);max-width:min(460px,calc(100vw - 24px));background:#0f0b18f6;border:1px solid var(--amb);border-radius:8px;padding:10px 14px;z-index:12;display:flex;gap:10px;align-items:center;box-shadow:0 8px 26px #000b}
+#hint b{flex:none;font:700 calc(15px*var(--fs)) 'Saira Condensed';color:var(--amb);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}#hint span{font-size:calc(13px*var(--fs));color:#e6dff2}
+#hint button{flex:none;background:var(--pan2);border:1px solid var(--line);border-radius:5px;padding:5px 9px;font:600 12px 'Saira Condensed';text-transform:uppercase;white-space:nowrap}
+body.touch #hint{left:calc((100% - var(--sw))/2 + 38px)}
+.it.glow{outline:2px solid var(--amb);outline-offset:-2px;animation:glw 1s infinite alternate}@keyframes glw{to{outline-color:transparent}}
+#queue{display:flex;gap:4px;min-height:34px;padding:3px;background:#0f0b18;border:1px solid var(--line);border-radius:6px;overflow-x:auto;scrollbar-width:none;align-items:center;flex:none}
+#queue:empty::before{content:'Warteschlange leer';color:var(--dim);font:600 11px 'Saira Condensed';letter-spacing:.06em;text-transform:uppercase;margin:auto}
+.q{position:relative;flex:0 0 38px;height:28px;border:1px solid var(--line);border-radius:4px;background:#000 center/cover;cursor:pointer}
+.q.run{border-color:var(--amb)}.q.rdy{border-color:var(--ok);animation:p 1s infinite alternate}.q.hold{border-color:var(--bad)}
+.q i{position:absolute;left:0;bottom:0;height:3px;background:var(--amb)}
+.q::after{content:attr(data-n);position:absolute;right:1px;top:-1px;font:700 10px 'Saira Condensed';color:#fff;text-shadow:0 0 3px #000}
+#queue .qt{margin-left:auto;padding:0 4px;white-space:nowrap;font:600 11px 'Saira Condensed';letter-spacing:.05em;color:var(--dim);text-transform:uppercase}
+#tabs button.dot.run::after{background:var(--amb)}#tabs button.dot.hold::after{background:var(--bad)}
+#grp{position:fixed;left:calc((100% - var(--sw))/2);transform:translateX(-50%);bottom:calc(var(--ph,0px) + 10px + env(safe-area-inset-bottom));display:flex;gap:4px;z-index:6;max-width:calc(100vw - var(--sw) - 100px);overflow-x:auto;scrollbar-width:none}
+body.placing #grp{display:none}
+.g{flex:none;min-width:44px;height:36px;padding:0 8px;background:#1b1629e8 center/cover;border:1px solid var(--line);border-radius:6px;font:700 13px 'Saira Condensed';display:flex;align-items:center;gap:5px;color:var(--ink);text-shadow:0 0 3px #000,0 0 3px #000;position:relative}
+.g b{color:var(--amb);font-size:15px}.g.on{border-color:var(--amb);box-shadow:0 0 0 1px var(--amb)}.g.warn{border-color:var(--bad);animation:alp 1s 3}.g.dead{opacity:.4}
+.g.add{background:#1b1629e8;color:var(--dim);min-width:36px;justify-content:center;font-size:18px}
+#tbar{flex-wrap:wrap-reverse;max-height:min(360px,calc(100vh - var(--ph,0px) - 70px));align-content:flex-start}
+.tabs2{display:flex;gap:3px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}.tabs2 button{flex:1;white-space:nowrap;background:var(--pan);border:1px solid var(--line);border-radius:5px;padding:8px 10px;font:600 14px 'Saira Condensed';letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}.tabs2 button.on{background:var(--amb);color:#1a1020;border-color:var(--amb)}
+.pane{display:none}.pane.on{display:block}
+input[type=range]{flex:1;height:28px;accent-color:var(--amb);background:none;touch-action:pan-x;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:#0c0916;border:1px solid var(--line);border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--amb);border:2px solid #1a1020}
+input[type=range]::-moz-range-track{height:6px;background:#0c0916;border:1px solid var(--line);border-radius:3px}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--amb);border:2px solid #1a1020}
+output{min-width:58px;text-align:right;font:700 16px 'Saira Condensed';color:var(--amb)}
+.hintx{color:var(--dim);font-size:12.5px;margin:-4px 0 12px;line-height:1.4}
+.stat{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin-bottom:12px}.stat b{font:600 14px 'Saira Condensed';letter-spacing:.04em;color:var(--dim);text-transform:uppercase}.stat span{font:700 20px 'Saira Condensed';color:var(--amb);text-align:right}
+.stat .big2{grid-column:1/-1;font:700 44px 'Saira Condensed';text-align:center;color:var(--amb);line-height:1}
+#estc{width:100%;height:60px;display:block;background:#0c0916;border:1px solid var(--line);border-radius:5px;margin:0 0 6px}
+#emed{font:700 20px 'Saira Condensed';letter-spacing:.06em;text-transform:uppercase;text-align:center;margin:6px 0 2px}#emed small{display:block;font:500 13px 'Chakra Petch';letter-spacing:0;text-transform:none;color:var(--dim)}
+.tip2{color:var(--dim);font-size:13px;margin:8px 0 14px;font-style:italic}
+.ach{display:flex;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:5px;background:var(--pan)}.ach b{font:700 15px 'Saira Condensed';letter-spacing:.04em;text-transform:uppercase}.ach small{display:block;color:var(--dim);font-size:12px}.ach i{font-style:normal;font-size:20px;width:26px;text-align:center}.ach.off{opacity:.45;filter:grayscale(1)}
+#fpsc{position:fixed;left:8px;bottom:4px;z-index:6;font:600 11px 'Saira Condensed';color:var(--dim);pointer-events:none}
+.keyrow{display:flex;justify-content:space-between;border-bottom:1px solid #2a2240;padding:4px 0;font-size:calc(13px*var(--fs))}.keyrow b{font:600 14px 'Saira Condensed';color:var(--amb);letter-spacing:.04em}
+@media(max-width:760px) and (orientation:portrait){#alerts{left:8px;right:108px;transform:none;top:calc(env(safe-area-inset-top) + 142px);align-items:flex-start;max-width:none}#vox{top:calc(env(safe-area-inset-top) + 104px);left:50%}#msgs{top:calc(env(safe-area-inset-top) + 200px)}#hint{left:calc(50% + 36px);bottom:calc(var(--ph,0px) + 54px);max-width:calc(100vw - 96px)}body.touch #hint{left:calc(50% + 36px)}#grp{max-width:calc(100vw - 100px)}#tbar button{width:62px;height:40px;padding:0;font-size:11px}#hint{flex-wrap:wrap}#hint span{flex:1 1 100%;order:3}#hint button{margin-left:auto}#tbar{gap:5px}#msgs{left:80px;max-width:calc(100vw - 96px)}.seg button{padding:11px 6px}.row label{width:84px}#mapd{margin-left:92px}}
+@media(max-width:760px){.row{flex-wrap:wrap}.row label.wide{flex-basis:100%;width:auto}.tbtn{min-height:40px}}
+@media(max-height:520px) and (orientation:landscape){#alerts{max-width:min(360px,45vw);top:calc(env(safe-area-inset-top) + 66px)}#vox{top:calc(env(safe-area-inset-top) + 50px)}#queue{min-height:30px}.q{height:24px}h2{font-size:22px}.tabs2 button{padding:6px 8px}#hint{bottom:calc(var(--ph,0px) + 54px)}}
+@media(max-height:360px){h1{font-size:36px}}
+body.touch #bhp{display:none}
+.scr{align-items:flex-start}.scr>.card{margin:auto}
+@media(max-height:520px){.stat{grid-template-columns:1fr auto 1fr auto;gap:2px 14px}.stat b{font-size:12px}.stat span{font-size:17px}}
+@media(max-height:520px) and (orientation:landscape){#tbar{gap:4px}#tbar button{width:58px;height:34px;padding:0;font-size:11px}#tbar{max-height:calc(100vh - 20px)}}
+@media(max-width:480px){.row label{flex-basis:100%;width:auto}#mapd{margin-left:0}}
+body.mm0 #mm{width:64%;margin:0 auto}
+@media(max-height:520px),(max-width:760px){body.mm0 #mm{width:80px;height:80px;margin:0}body.mm2 #mm{width:150px;height:150px}}
+@media(max-width:760px) and (orientation:portrait){body.mm0 #mm{width:70px;height:70px}body.mm2 #mm{width:130px;height:130px}}
 </style>
 </head>
 <body>
@@ -163,17 +229,18 @@ body.xhair #mm{cursor:crosshair}
  <div class="chip" id="pw"><small>Strom <span id="pwt"></span></small><div id="pwbar"><div id="pwfill"></div></div></div>
  <div class="chip" id="goal"><small>Einsatzziel</small><span id="goalt"></span><div id="goalbar"><i></i></div></div>
  <div class="chip"><small>Zeit</small><b id="clk">0:00</b></div>
- <button class="tbtn" id="bfs" title="Vollbild">⛶</button><button class="tbtn" id="bsp" title="Spielgeschwindigkeit">1×</button><button class="tbtn" id="bmn" title="Menü (Esc)">☰</button>
+ <button class="tbtn" id="bfs" title="Vollbild">⛶</button><button class="tbtn" id="bhp" title="Anleitung">?</button><button class="tbtn" id="bsp" title="Spielgeschwindigkeit (Einsatz: 1×, 1,6×, 2,5×)">1×</button><button class="tbtn" id="bmn" title="Menü (Esc)">☰</button>
 </div>
-<div id="msgs"></div>
+<div id="msgs"></div><div id="alerts" aria-live="assertive"></div><div id="vox" class="hide" aria-live="polite"></div>
 <div id="side" class="hide">
- <canvas id="mm" width="192" height="192"></canvas>
+ <canvas id="mm" width="192" height="192" aria-label="Übersichtskarte"></canvas>
  <div class="col" style="display:contents">
-  <div id="tabs"></div><div id="grid"></div><div id="info"></div>
+  <div id="tabs"></div><div id="queue"></div><div id="grid"></div><div id="info"></div>
  </div>
 </div>
 <div id="tip" class="hide"></div>
-<div id="tbar"><button data-tb="sel">Rahmen</button><button data-tb="atk">Angriff</button><button data-tb="stop">Stopp</button><button data-tb="all">Alle</button><button data-tb="home">Basis</button><button data-tb="info">Info</button></div>
+<div id="tbar"><button data-tb="sel">Rahmen</button><button data-tb="atk">Angriff</button><button data-tb="stop">Stopp</button><button data-tb="all">Alle</button><button data-tb="home">Basis</button><button data-tb="alarm">Alarm</button><button data-tb="info">Info</button></div>
+<div id="grp"></div><div id="hint" class="hide"><b></b><span></span><button>Verstanden</button></div><div id="fpsc" class="hide"></div>
 <div id="icard" class="hide"></div>
 <div id="pbar"><button class="ok" data-pb="ok">Bauen</button><button data-pb="no">Abbrechen</button></div>
 
@@ -183,10 +250,12 @@ body.xhair #mm{cursor:crosshair}
  <h1>Bernstein<em>front</em></h1>
  <p class="sub">Echtzeitstrategie auf dem Meeresboden. Ein Stammhaus, viel Salz und Nachbarn mit Absichten.</p>
  <div class="menu">
-  <button class="big pri" data-go="miss">Einsätze<small>Fünf Aufträge, steigende Zumutung</small></button>
+  <button class="big pri" data-go="miss">Einsätze<small>Acht Aufträge, steigende Zumutung</small></button>
   <button class="big" data-go="skirm">Gefecht<small>Freie Partie gegen bis zu drei Computergegner</small></button>
   <button class="big" id="b-cont" data-go="cont">Fortsetzen<small>Letzten Spielstand laden</small></button>
   <button class="big" data-go="help">Anleitung<small>Steuerung und Spielprinzip</small></button>
+  <button class="big" data-go="set">Einstellungen<small>Ton, Grafik, Tasten, Lesbarkeit</small></button>
+  <button class="big" data-go="ach">Auszeichnungen<small>Orden der Buchhaltung</small></button>
  </div>
 </div></div>
 
@@ -194,38 +263,85 @@ body.xhair #mm{cursor:crosshair}
 <div class="scr hide" id="s-brief"><div class="card" id="brief"><button class="x" data-go="miss">×</button><h2 id="bt"></h2><p id="bb"></p><p style="color:var(--amb)" id="bg"></p><div class="menu" style="margin-top:16px"><button class="big pri" id="bgo">Einsatz beginnen</button></div></div></div>
 
 <div class="scr hide" id="s-skirm"><div class="card"><button class="x" data-go="main">×</button><h2>Gefecht</h2>
+ <div class="row"><label>Modus</label><div class="seg" data-k="mode"><button data-v="skirm">Gefecht</button><button data-v="surv">Überleben</button></div></div>
+ <p class="hintx" id="modeh"></p>
  <div class="row"><label>Karte</label><div class="seg maps" id="mapseg" data-k="map"></div></div>
  <div id="mapd"></div>
  <div class="row"><label>Fraktion</label><div class="seg" data-k="fac"><button data-v="0">Küstenbund</button><button data-v="1">Rostgilde</button></div></div>
  <div class="row"><label>Gegner</label><div class="seg" data-k="opp"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
  <div class="row"><label>Schwierigkeit</label><div class="seg" data-k="dif"><button data-v="leicht">Leicht</button><button data-v="normal">Normal</button><button data-v="schwer">Schwer</button></div></div>
- <div class="row"><label>Zeit bis zum ersten Angriff</label><div class="seg" data-k="grace"><button data-v="0">Kurz</button><button data-v="10">10 Min</button><button data-v="15">15 Min</button><button data-v="25">25 Min</button><button data-v="40">40 Min</button></div></div>
+ <div class="row"><label id="glab" class="wide">Zeit bis zum ersten Angriff</label><input type="range" id="grs" min="0" max="60" step="1" aria-labelledby="glab"><output id="gro"></output></div>
+ <div class="row" style="margin-top:-4px"><label></label><div class="seg" data-k="grace"><button data-v="0">Kurz</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="25">25</button><button data-v="40">40</button><button data-v="60">60</button></div></div>
+ <p class="hintx" id="grh"></p>
+ <div class="row"><label>Zufallsereignisse</label><div class="seg" data-k="ev"><button data-v="0">Aus</button><button data-v="1">Selten</button><button data-v="2">Oft</button></div></div>
  <div class="row"><label>Startkapital</label><div class="seg" data-k="mon"><button data-v="5000">5.000</button><button data-v="10000">10.000</button><button data-v="20000">20.000</button></div></div>
  <div class="row"><label>Kartengröße</label><div class="seg" data-k="size"><button data-v="96">Klein</button><button data-v="144">Groß</button><button data-v="192">Riesig</button></div></div>
  <div class="row"><label>Start</label><div class="seg" data-k="start"><button data-v="hq">Stammhaus</button><button data-v="mcv">Baufahrzeug</button></div></div>
  <p id="facd" style="color:var(--dim);font-size:13px;margin:0 0 14px"></p>
  <div class="menu"><button class="big pri" id="sgo">Gefecht beginnen</button></div></div></div>
 
-<div class="scr hide" id="s-help"><div class="card"><button class="x" data-go="main">×</button><h2>Anleitung</h2>
- <p class="sub" style="margin-top:0">Bauen Sie Windräder für Strom, eine Schmelze mit Sammlern für Geld, dann Kaserne, Werft und alles Weitere. Wer zuletzt noch ein Gebäude hat, gewinnt.</p>
- <div class="keys"><b>Linksklick / Rahmen</b><span>Einheiten wählen. Mit Auswahl: Boden = Marsch (Kampfeinheiten greifen unterwegs automatisch an), Gegner = Angreifen</span><b>Rechtsklick</b><span>Auswahl aufheben, Bauen abbrechen (klassisch). Bei Produktionsgebäuden: Sammelpunkt setzen</span><b>Strg + Klick</b><span>Angriff erzwingen (Angriffsmarsch auf den Boden)</span><b>Alt + Klick</b><span>Bewegung erzwingen</span><b>Umschalt + Klick</b><span>Zur Auswahl hinzufügen</span><b>Doppelklick</b><span>Alle Einheiten dieser Art im Bild wählen</span><b>W A S D</b><span>Kamera bewegen (wie die Pfeiltasten)</span><b>G</b><span>Stellung halten (Wache)</span><b>X</b><span>Einheiten verstreuen</span><b>N</b><span>Nächste Kampfeinheit wählen</span><b>Strg + 1…9 / 1…9</b><span>Gruppe belegen / wählen</span><b>E</b><span>Alle Kampfeinheiten wählen</span><b>F</b><span>Baufahrzeug entfalten</span><b>C</b><span>Klassische / moderne Steuerung umschalten</span><b>Esc</b><span>Auswahl aufheben</span><b>H</b><span>Zum Stammhaus</span><b>W A S D / Pfeile / Rand</b><span>Karte verschieben (S ohne Auswahl)</span><b>Mausrad</b><span>Zoom</span><b>P / Leertaste / Esc</b><span>Pause / Menü</span><b>Karte rechts oben</b><span>Mit Auswahl: Klick befiehlt, Ziehen scrollt. Ohne Auswahl: Klick springt</span></div>
- <p style="color:var(--dim);font-size:13px;margin:16px 0 0">Gebäude brauchen Strom, sonst arbeiten sie langsam. Neue Gebäude müssen in der Nähe eigener stehen. Die Übersichtskarte braucht einen Lotsenturm und vollen Strom. Ein Primärgebäude bestimmt, wo neue Einheiten erscheinen. Fahrzeuge überrollen feindliche Fußtruppen. Mechaniker übernehmen feindliche Gebäude. Ein Sammler verloren heißt: Geld verloren.</p>
- <p style="color:var(--dim);font-size:13px;margin:10px 0 0"><b style="color:var(--ink)">Ausbau:</b> Schmelze, Kaserne, Werft und Türme lassen sich im Info-Feld bis Stufe 3 aufrüsten (Stufe 2 braucht Windrad, Stufe 3 einen Lotsenturm, bei Türmen ein Labor). Das Gebäude arbeitet währenddessen weiter, Türme schweigen kurz. Salzkessel liefert viel Strom, Reparaturtürme heilen Truppen im Umkreis, die Forschungsanlage macht Forschung 20 % billiger und schaltet Stufe 3 frei. Forschung findet im Labor oder in der Forschungsanlage statt.</p></div></div>
+<div class="scr hide" id="s-help"><div class="card"><button class="x" data-go="main" aria-label="Zurück">×</button><h2>Anleitung</h2>
+ <div class="tabs2" data-tabs="help"><button data-pt="ein" class="on">Einstieg</button><button data-pt="steu">Steuerung</button><button data-pt="wirt">Wirtschaft &amp; Kampf</button></div>
+ <div class="pane on" data-pane="ein">
+  <p class="sub" style="margin-top:0">Wer zuletzt noch ein Gebäude hat, gewinnt. Bis dahin hilft diese Reihenfolge.</p>
+  <button class="ms" disabled><b>1</b><div><span>Windrad bauen</span><small>Ohne Strom arbeiten Gebäude im Schneckentempo.</small></div></button>
+  <button class="ms" disabled><b>2</b><div><span>Schmelze bauen</span><small>Sie bringt einen Sammler mit, der Bernstein einfährt.</small></div></button>
+  <button class="ms" disabled><b>3</b><div><span>Kaserne und Werft errichten</span><small>Damit entstehen Fußtruppen und Fahrzeuge.</small></div></button>
+  <button class="ms" disabled><b>4</b><div><span>Einheiten wählen und losschicken</span><small>Rahmen ziehen, dann Boden klicken: Marsch. Gegner klicken: Angriff.</small></div></button>
+  <button class="ms" disabled><b>5</b><div><span>Türme am Rand sichern die Basis</span><small>Im Reiter Wehr. Auch Mauern sind Türen, die nein sagen.</small></div></button>
+  <button class="ms" disabled><b>6</b><div><span>Gewinnen</span><small>Alle gegnerischen Gebäude zerstören. Sie dürfen dabei Spaß haben.</small></div></button>
+ </div>
+ <div class="pane" data-pane="steu"><div class="keys"><b>Linksklick / Rahmen</b><span>Einheiten wählen. Mit Auswahl: Boden = Marsch (Kampfeinheiten greifen unterwegs automatisch an), Gegner = Angreifen</span><b>Rechtsklick</b><span>Auswahl aufheben, Bauen abbrechen (klassisch). Bei Produktionsgebäuden: Sammelpunkt setzen</span><b>Strg + Klick</b><span>Angriff erzwingen (Angriffsmarsch auf den Boden)</span><b>Alt + Klick</b><span>Bewegung erzwingen</span><b>Umschalt + Klick</b><span>Zur Auswahl hinzufügen</span><b>Doppelklick</b><span>Alle Einheiten dieser Art im Bild wählen</span><b>W A S D / Pfeile / Rand</b><span>Karte verschieben (die Kamera bleibt immer frei, kein Befehl hängt an diesen Tasten)</span><b>Mausrad</b><span>Zoom</span><b>Rücktaste</b><span>Zum letzten Alarm springen (nochmal: zum vorherigen)</span><b>G</b><span>Stellung halten (Wache)</span><b>X</b><span>Einheiten verstreuen</span><b>N</b><span>Nächste Kampfeinheit wählen</span><b>Strg + 1…9 / 1…9</b><span>Gruppe belegen / wählen, doppelt = hinspringen. Die Gruppenleiste unten zeigt alle</span><b>E</b><span>Alle Kampfeinheiten wählen</span><b>F</b><span>Baufahrzeug entfalten</span><b>C</b><span>Klassische / moderne Steuerung umschalten</span><b>H</b><span>Zum Stammhaus</span><b>Esc</b><span>Auswahl aufheben, dann Pause und Menü</span><b>P / Leertaste</b><span>Pause</span><b>Karte rechts oben</b><span>Mit Auswahl: Klick befiehlt, Ziehen scrollt. Ohne Auswahl: Klick springt</span></div>
+  <p style="color:var(--dim);font-size:13px;margin:12px 0 0">Handy: Tippen wählt, Ziehen verschiebt die Karte, zwei Finger zoomen. Unten links die Werkzeugleiste (Rahmen, Angriff, Stopp, Alle, Basis, Alarm, Info). Gruppen belegen Sie mit dem Plus in der Gruppenleiste. Lange auf eine Bau-Kachel tippen bricht den Auftrag ab, in der Warteschlange genügt ein Tipp.</p></div>
+ <div class="pane" data-pane="wirt"><p style="color:var(--dim);font-size:13px;margin:0">Gebäude brauchen Strom, sonst arbeiten sie langsam. Neue Gebäude müssen in der Nähe eigener stehen. Die Übersichtskarte braucht einen Lotsenturm und vollen Strom. Ein Primärgebäude bestimmt, wo neue Einheiten erscheinen. Fahrzeuge überrollen feindliche Fußtruppen. Mechaniker übernehmen feindliche Gebäude. Ein Sammler verloren heißt: Geld verloren.</p>
+ <p style="color:var(--dim);font-size:13px;margin:10px 0 0"><b style="color:var(--ink)">Ausbau:</b> Schmelze, Kaserne, Werft und Türme lassen sich im Info-Feld bis Stufe 3 aufrüsten (Stufe 2 braucht Windrad, Stufe 3 einen Lotsenturm, bei Türmen ein Labor). Das Gebäude arbeitet währenddessen weiter, Türme schweigen kurz. Salzkessel liefert viel Strom, Reparaturtürme heilen Truppen im Umkreis, die Forschungsanlage macht Forschung 20 % billiger und schaltet Stufe 3 frei. Forschung findet im Labor oder in der Forschungsanlage statt.</p>
+ <p style="color:var(--dim);font-size:13px;margin:10px 0 0"><b style="color:var(--ink)">Schonzeit:</b> Im Gefecht stellen Sie unter „Zeit bis zum ersten Angriff“ von 0 bis 60 Minuten ein, wie lange die Gegner nur aufbauen. <b style="color:var(--ink)">Überleben:</b> Eine Welle alle 90 Sekunden, jede größer als die letzte, ab Welle 10 aus der Luft, ab 15 mit Anführer. Die Gegner haben keine Basis, nur Absichten. <b style="color:var(--ink)">Zufallsereignisse:</b> Beutekisten-Regen, Bernsteinader, Salzsturm (halbe Sicht) und Regen (Bernstein wächst nach), jeweils mit zehn Sekunden Vorwarnung.</p></div>
+</div></div>
 
-<div class="scr hide" id="s-pause"><div class="card"><h2>Pause</h2><div class="menu">
+<div class="scr hide" id="s-pause"><div class="card"><h2>Pause</h2><p class="sub" id="pinfo" style="margin:-4px 0 14px"></p><div class="menu">
  <button class="big pri" data-act="resume">Weiterspielen</button><button class="big" data-act="save">Speichern</button><button class="big" data-act="load">Laden</button>
- <div class="row" style="margin:6px 0 0"><label>Grafik</label><div class="seg" data-k="q"><button data-v="0">Niedrig</button><button data-v="1">Mittel</button><button data-v="2">Hoch</button></div></div>
- <div class="row"><label>Steuerung</label><div class="seg" data-k="ctl"><button data-v="1">Klassisch</button><button data-v="0">Modern</button></div></div>
- <div class="row"><label>Ton</label><div class="seg" data-k="snd"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
- <button class="big" data-act="quit">Einsatz abbrechen</button></div></div></div>
+ <button class="big" data-go="set">Einstellungen<small>Ton, Grafik, Tasten, Lesbarkeit</small></button><button class="big" data-go="help">Anleitung</button>
+ <button class="big" data-act="quit" id="bquit">Einsatz abbrechen</button></div></div></div>
 
-<div class="scr hide" id="s-end"><div class="card"><h2 id="et"></h2><p id="eb" class="sub"></p><div class="keys" id="est" style="margin-bottom:18px"></div><div class="menu" id="eact"></div></div></div>
+<div class="scr hide" id="s-set"><div class="card"><button class="x" data-go="back" aria-label="Zurück">×</button><h2>Einstellungen</h2>
+ <div class="tabs2" data-tabs="set"><button data-pt="ton" class="on">Ton</button><button data-pt="gfx">Grafik</button><button data-pt="tast">Tasten</button><button data-pt="lesen">Lesbarkeit</button></div>
+ <div class="pane on" data-pane="ton">
+  <div class="row"><label>Gesamt</label><input type="range" id="v-all" min="0" max="100" aria-label="Gesamtlautstärke"><output></output></div>
+  <div class="row"><label>Effekte</label><input type="range" id="v-sfx" min="0" max="100" aria-label="Effekte"><output></output></div>
+  <div class="row"><label>Musik</label><input type="range" id="v-mus" min="0" max="100" aria-label="Musik"><output></output></div>
+  <div class="row"><label>Ton</label><div class="seg" data-k="snd"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+  <div class="row"><label>Meldungen</label><div class="seg" data-k="voice"><button data-v="1">Ton + Text</button><button data-v="0">Nur Text</button></div></div>
+ </div>
+ <div class="pane" data-pane="gfx">
+  <div class="row"><label>Qualität</label><div class="seg" data-k="q"><button data-v="0">Niedrig</button><button data-v="1">Mittel</button><button data-v="2">Hoch</button></div></div>
+  <div class="row"><label>Auflösung</label><div class="seg" data-k="scale"><button data-v="1">100 %</button><button data-v="0.75">75 %</button><button data-v="0.5">50 %</button></div></div>
+  <div class="row"><label>Bildrate</label><div class="seg" data-k="fps"><button data-v="0">Aus</button><button data-v="1">Anzeigen</button></div></div>
+  <div class="row"><label>Karte</label><div class="seg" data-k="mm"><button data-v="0">Klein</button><button data-v="1">Mittel</button><button data-v="2">Groß</button></div></div>
+  <p class="hintx">Das Spiel senkt die Auflösung und Qualität selbst, wenn es zu ruckeln beginnt. Dann stellen Sie die Auflösung hier wieder hoch.</p>
+ </div>
+ <div class="pane" data-pane="tast">
+  <div class="row"><label>Steuerung</label><div class="seg" data-k="ctl"><button data-v="1">Klassisch</button><button data-v="0">Modern</button></div></div>
+  <div id="keyl"></div>
+ </div>
+ <div class="pane" data-pane="lesen">
+  <div class="row"><label>Schrift</label><div class="seg" data-k="fs"><button data-v="0">Klein</button><button data-v="1">Normal</button><button data-v="2">Groß</button><button data-v="3">Sehr groß</button></div></div>
+  <div class="row"><label>Kontrast</label><div class="seg" data-k="hc"><button data-v="0">Normal</button><button data-v="1">Hoch</button></div></div>
+  <div class="row"><label>Farbsehen</label><div class="seg" data-k="cb"><button data-v="0">Normal</button><button data-v="1">Blau / Orange</button></div></div>
+  <div class="row"><label>Bewegung</label><div class="seg" data-k="rm"><button data-v="0">Normal</button><button data-v="1">Reduziert</button></div></div>
+  <div class="row"><label>Hinweise</label><div class="seg" data-k="hint"><button data-v="1">An</button><button data-v="0">Aus</button></div></div>
+  <div class="row"><button class="btn" id="hintreset">Hinweise zurücksetzen</button></div>
+ </div>
+</div></div>
 
-<script src="js/three.min.js?v=1798096191"></script>
-<script src="js/sim.js?v=1798096191"></script>
-<script src="js/models.js?v=1798096191"></script>
-<script src="js/maps.js?v=1798096191"></script>
-<script src="js/render.js?v=1798096191"></script>
-<script src="js/ui.js?v=1798096191"></script>
+<div class="scr hide" id="s-ach"><div class="card"><button class="x" data-go="main" aria-label="Zurück">×</button><h2>Auszeichnungen</h2><p class="sub" style="margin-top:0" id="achs"></p><div id="achl"></div></div></div>
+
+<div class="scr hide" id="s-end"><div class="card"><h2 id="et"></h2><p id="eb" class="sub" style="margin-bottom:10px"></p><div id="emed"></div><div class="stat" id="est"></div><canvas id="estc" width="520" height="60" aria-label="Bernstein pro Minute"></canvas><p class="tip2" id="etip"></p><div class="menu" id="eact"></div></div></div>
+
+<script src="js/three.min.js?v=1798104469"></script>
+<script src="js/sim.js?v=1798104469"></script>
+<script src="js/models.js?v=1798104469"></script>
+<script src="js/maps.js?v=1798104469"></script>
+<script src="js/render.js?v=1798104469"></script>
+<script src="js/ui.js?v=1798104469"></script>
 </body>
 </html>
