@@ -81,6 +81,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #info .rs button.max small{color:var(--ok)}
 #info .rs button.no{opacity:.55;cursor:not-allowed}
 #info .rs button.no small{color:var(--bad)}
+#icard{position:fixed;z-index:22;left:8px;top:64px;width:min(300px,calc(100vw - 16px - var(--sw)));max-height:calc(100vh - 140px);overflow-y:auto;background:#0f0b18f6;border:1px solid var(--amb);border-radius:8px;padding:9px 12px 10px;box-shadow:0 8px 26px #000b;font-size:12.5px;line-height:1.35;scrollbar-width:thin}
+#icard h4{margin:0;font:700 18px 'Saira Condensed';color:var(--amb);letter-spacing:.03em;padding-right:26px}#icard h4 em{font:600 11px 'Saira Condensed';font-style:normal;background:var(--bad);color:#fff;border-radius:3px;padding:1px 5px;vertical-align:2px;margin-left:4px}
+#icard .sub{color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}#icard p{margin:2px 0 6px;color:#e6dff2}
+#icard .g{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}#icard .r{display:flex;justify-content:space-between;border-bottom:1px solid #2a2240;padding:1px 0}#icard .r span{color:var(--dim)}#icard .r b{font-weight:700;color:#fff}
+#icard .ok,#icard span.ok{color:var(--ok)}#icard .bad,#icard span.bad{color:var(--bad)}#icard .need{margin-top:4px;color:var(--dim)}#icard>.ok,#icard>.bad{margin-top:4px}
+#icard .x{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;background:var(--pan2);border:1px solid var(--line);color:#fff;font-size:13px;padding:0;pointer-events:none}
+@media(max-width:760px) and (orientation:portrait){#icard{width:calc(100vw - 16px);top:58px;max-height:calc(100vh - 46vh - 80px)}}
 #tip{position:fixed;z-index:20;background:#0f0b18f2;border:1px solid var(--amb);border-radius:6px;padding:8px 11px;max-width:250px;pointer-events:none;font-size:12.5px;box-shadow:0 6px 20px #000a}
 #tip b{font:700 16px 'Saira Condensed';color:var(--amb)}#tip i{display:block;color:var(--dim);font-style:normal;margin-top:3px}
 .scr{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 30% 40%,#1b1236cc,#0a0714ee);backdrop-filter:blur(2px);overflow:auto;touch-action:pan-y}
@@ -166,7 +173,8 @@ body.xhair #mm{cursor:crosshair}
  </div>
 </div>
 <div id="tip" class="hide"></div>
-<div id="tbar"><button data-tb="sel">Rahmen</button><button data-tb="atk">Angriff</button><button data-tb="stop">Stopp</button><button data-tb="all">Alle</button><button data-tb="home">Basis</button></div>
+<div id="tbar"><button data-tb="sel">Rahmen</button><button data-tb="atk">Angriff</button><button data-tb="stop">Stopp</button><button data-tb="all">Alle</button><button data-tb="home">Basis</button><button data-tb="info">Info</button></div>
+<div id="icard" class="hide"></div>
 <div id="pbar"><button class="ok" data-pb="ok">Bauen</button><button data-pb="no">Abbrechen</button></div>
 
 <div id="loading"><h1>Bernstein<em>front</em></h1><i><b></b></i></div>
@@ -191,6 +199,7 @@ body.xhair #mm{cursor:crosshair}
  <div class="row"><label>Fraktion</label><div class="seg" data-k="fac"><button data-v="0">Küstenbund</button><button data-v="1">Rostgilde</button></div></div>
  <div class="row"><label>Gegner</label><div class="seg" data-k="opp"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
  <div class="row"><label>Schwierigkeit</label><div class="seg" data-k="dif"><button data-v="leicht">Leicht</button><button data-v="normal">Normal</button><button data-v="schwer">Schwer</button></div></div>
+ <div class="row"><label>Zeit bis zum ersten Angriff</label><div class="seg" data-k="grace"><button data-v="0">Kurz</button><button data-v="10">10 Min</button><button data-v="15">15 Min</button><button data-v="25">25 Min</button><button data-v="40">40 Min</button></div></div>
  <div class="row"><label>Startkapital</label><div class="seg" data-k="mon"><button data-v="5000">5.000</button><button data-v="10000">10.000</button><button data-v="20000">20.000</button></div></div>
  <div class="row"><label>Kartengröße</label><div class="seg" data-k="size"><button data-v="96">Klein</button><button data-v="144">Groß</button><button data-v="192">Riesig</button></div></div>
  <div class="row"><label>Start</label><div class="seg" data-k="start"><button data-v="hq">Stammhaus</button><button data-v="mcv">Baufahrzeug</button></div></div>

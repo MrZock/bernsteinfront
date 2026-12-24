@@ -186,7 +186,7 @@ function newGame(cfg) {
     vis: new Uint8Array(N * N), exp: new Uint8Array(N * N), human: cfg.human ?? 0, ambDirty: true};
   for (let i = 0; i < N * N; i++) S.blk[i] = S.T[i] ? 1 : 0;
   S.P = cfg.players.map((p, i) => ({up: {arm: 0, dmg: 0, spd: 0}, i, fac: p.fac, pal: p.pal ?? i, n: p.n || FAC[p.fac].n, ai: p.ai || null, st: p.st, money: p.money ?? cfg.money ?? 6000, got: 0, kills: 0, lost: 0, built: 0,
-    q: {bau: [], wehr: [], inf: [], veh: [], luft: []}, pp: 0, pu: 0, pf: 1, has: {}, dead: false, A: p.ai ? {size: DIFF[p.ai].size, next: DIFF[p.ai].first * (p.delay || 1), alarm: null} : null}));
+    q: {bau: [], wehr: [], inf: [], veh: [], luft: []}, pp: 0, pu: 0, pf: 1, has: {}, dead: false, A: p.ai ? {size: DIFF[p.ai].size, next: Math.max(DIFF[p.ai].first * (p.delay || 1), p.grace || 0), grace: p.grace || 0, alarm: null} : null}));
   S.ambl = []; for (let c = 0; c < N * N; c++) if (S.amb[c] > 0) S.ambl.push([c % N + .5, (c / N | 0) + .5]);
   touchMap();
   S.P.forEach((p, i) => { const [x, y] = STARTS[p.st], c = cfg.players[i];
@@ -417,10 +417,10 @@ function aiTarget(p, x, y) { let b = null, bs = BIG; for (const e of S.blds) if 
 function aiThink(p) { const A = p.A, X = DIFF[p.ai], mine = S.units.filter(u => u.o === p.i), army = mine.filter(u => DEF[u.k].w); { const m = mine.find(u => u.k === 'baufz'); if (m && !S.blds.some(b => b.o === p.i)) { deploy(m); return; } } if (S.cfg.demo) { for (const u of army) if (u.od.t === 'idle' && !u.tgt) { const t = aiTarget(p, u.x, u.y); if (t) order([u], {t: 'amove', x: t.x + rnd() * 4 - 2, y: t.y + rnd() * 4 - 2}); } }
   for (const tab of ['bau', 'wehr']) { const q = p.q[tab]; if (q[0] && q[0].ok) { const s = aiSpot(p, q[0].k); if (s) place(p, q[0].k, s[0], s[1]); else cancel(p, q[0].k); } }
   if (!p.q.bau.length) { const k = aiNext(p); if (k) enqueue(p, k); }
-  const guns = count(p, 'gun') + count(p, 'spear'); if (!p.q.wehr.length && p.money > 900) { if (guns < Math.min(X.def, S.t / 100)) enqueue(p, count(p, 'gun') > count(p, 'spear') && avail(p, 'spear') ? 'spear' : 'gun'); else if (p.ai !== 'leicht' && S.t > 700 && p.money > 2500) enqueue(p, 'sun'); }
+  const guns = count(p, 'gun') + count(p, 'spear'); if (!p.q.wehr.length && p.money > 900) { if (guns < Math.min(X.def, S.t / 100)) enqueue(p, count(p, 'gun') > count(p, 'spear') && avail(p, 'spear') ? 'spear' : 'gun'); else if (p.ai !== 'leicht' && S.t > Math.max(700, A.grace || 0) && p.money > 2500) enqueue(p, 'sun'); }
   const harv = mine.length - army.length, wantH = Math.min(6, count(p, 'smelt') * 2); if (!p.q.veh.length) { if (harv < wantH && avail(p, 'samm')) enqueue(p, 'samm'); else if (army.length < X.cap && p.money > 700) { const o = [['barsch', 5], ['hecht', S.t < 400 ? 2 : .5], ['igel', 2], ['krabbe', 1.6], ['kugel', 1], ['walross', 3], ['narwal', 2.4]].filter(e => avail(p, e[0])); let r = rnd() * o.reduce((s, e) => s + e[1], 0); for (const e of o) if ((r -= e[1]) <= 0) { enqueue(p, e[0]); break; } } }
   if (!p.q.inf.length && army.length < X.cap && p.money > 250 && (S.t < 300 || p.money > 900)) enqueue(p, rnd() < .6 ? 'guard' : 'harp');
-  if (!p.q.luft.length && army.length < X.cap && p.money > 1500 && avail(p, 'rochen') && mine.filter(u => u.k === 'rochen').length < 5) enqueue(p, 'rochen');
+  if (!p.q.luft.length && S.t > (A.grace || 0) && army.length < X.cap && p.money > 1500 && avail(p, 'rochen') && mine.filter(u => u.k === 'rochen').length < 5) enqueue(p, 'rochen');
   if (count(p, 'lab')) for (const k of AI2 ? ['dmg', 'arm', 'cap', 'spd', 'unl', 'sch', 'bt', 'wal', 'rng', 'vis'] : ['dmg', 'arm', 'spd']) if (p.money > upCost(p, k) + 900 && research(p, k)) break;
   if (AI2) aiBuild(p, X);
   for (const b of S.blds) if (b.o === p.i) { if (b.hp < b.mx * .7 && p.money > 600) b.rep = true; if (b.k === 'sun' && b.ch >= 300) { let bt = null, bv = 0; for (const e of S.blds) if (e.o !== p.i && !DEF[e.k].wall) { let v = 0; for (const f of S.blds) if (f.o === e.o && Math.hypot(f.x - e.x, f.y - e.y) < 3.5) v += DEF[f.k].c; if (e.o === S.human) v *= 1.5; if (v > bv) { bv = v; bt = e; } } if (bt) fireSun(b, bt.x, bt.y); } }
