@@ -361,7 +361,7 @@ function stepUnit(u) { const D = DEF[u.k], W = wOf(u); u.px = u.x; u.py = u.y; u
   let o = u.od, tg = u.tgt ? S.E.get(u.tgt) : null; if (tg && tg.o === u.o) tg = null; if (!tg) u.tgt = 0;
   if (D.harv) return harvest(u, D);
   if (o.t === 'cap') { const b = S.E.get(o.id); if (!b) { u.od = {t: 'idle'}; return; } if (distTo(u, b) < .55) { if (b.o === u.o) b.hp = b.mx; else { ev({t: 'cap', x: b.x, y: b.y, o: u.o, from: b.o}); b.o = u.o; b.tgt = 0; b.rx = 0; b.rep = false; } tally(); u.gone = true; killE(u); } else go(u, b.x, b.y, b); return; }
-  const scan = (S.tick + u.id) % 8 === 0, ret = fxRet(u); if (ret) { tg = null; u.tgt = 0; }
+  const scan = (S.tick + u.id) % 8 === 0, ret = fxRet(u) || (u.cf && o.t !== 'atk'); if (ret) { tg = null; u.tgt = 0; } /*Waffenruhe*/
   if (D.heal) healStep(u, D);
   if (W && !ret) {
     if (o.t === 'atk') { if (!tg) { u.od = o = {t: 'idle'}; u.ax = u.x; u.ay = u.y; } }
